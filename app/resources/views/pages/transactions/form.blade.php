@@ -51,7 +51,8 @@ $action = $transaction->exists
 }
 .tx-row-value {
     flex: 1;
-    font-size: 14px;
+    /* 16px: con menos, iOS hace zoom al enfocar y esta pantalla fija queda cortada */
+    font-size: 16px;
     color: #878787;
     text-align: right;
     border: none;
@@ -90,8 +91,8 @@ input.tx-row-value::placeholder { color: #ababab; }
                 <input type="radio" x-model="type" value="{{ $val }}" style="position:absolute;opacity:0;width:0;height:0">
                 <span style="display:block;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;transition:all .15s"
                       :style="type === '{{ $val }}'
-                          ? `background:${accentColor};color:#fff`
-                          : 'background:#f2f2f7;color:#8e8e93'">
+                          ? { background: accentColor, color: '#fff' }
+                          : { background: '#f2f2f7', color: '#8e8e93' }">
                     {{ $label }}
                 </span>
             </label>
@@ -101,7 +102,7 @@ input.tx-row-value::placeholder { color: #ababab; }
         {{-- Guardar --}}
         <button type="submit" form="mobile-form" aria-label="Guardar"
                 style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;border:none;cursor:pointer;flex-shrink:0"
-                :style="`background:${accentColor}`">
+                :style="{ background: accentColor }">
             <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
             </svg>
@@ -113,7 +114,7 @@ input.tx-row-value::placeholder { color: #ababab; }
         <span style="font-size:20px;font-weight:300;color:#ababab">$</span>
         <span x-text="displayAmount || '0'"
               style="font-size:50px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;transition:color .15s"
-              :style="`color:${amount && amount !== '0' ? accentColor : '#3a3a3c'}`">
+              :style="{ color: amount && amount !== '0' ? accentColor : '#3a3a3c' }">
         </span>
         <span style="font-size:12px;font-weight:600;color:#ababab;align-self:flex-end;margin-bottom:6px;letter-spacing:.08em">MXN</span>
     </div>
@@ -268,7 +269,7 @@ input.tx-row-value::placeholder { color: #ababab; }
         @if(!$transaction->exists)
         <button type="submit" form="mobile-form" name="save_and_new" value="1"
             style="width:100%;padding:13px;border-radius:12px;border:none;cursor:pointer;font-size:13px;font-weight:600;-webkit-tap-highlight-color:transparent"
-            :style="`background:${accentColor}18;color:${accentColor}`">
+            :style="{ background: accentColor + '18', color: accentColor }">
             + Guardar y registrar otro
         </button>
         @endif

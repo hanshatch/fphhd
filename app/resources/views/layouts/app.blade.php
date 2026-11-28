@@ -109,7 +109,7 @@
         </header>
 
         {{-- Contenido: ancho máximo para que en monitores grandes no se estire --}}
-        <main id="contenido" tabindex="-1" class="flex-1 p-4 lg:p-8 pb-24 lg:pb-8 focus:outline-none">
+        <main id="contenido" tabindex="-1" class="flex-1 p-4 lg:p-8 pb-40 lg:pb-8 focus:outline-none">
           <div class="max-w-6xl mx-auto w-full">
 
             {{-- Flash: alineado con el contenido; se va solo o con la ✕ --}}

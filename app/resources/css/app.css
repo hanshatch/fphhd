@@ -107,3 +107,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
   }
   .animate-spin { animation-duration: 1s !important; }
 }
+
+/* iOS hace zoom al enfocar un campo con letra menor a 16px y la pantalla se
+   queda ampliada y cortada. En pantallas táctiles todos los campos van a 16px. */
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+}
