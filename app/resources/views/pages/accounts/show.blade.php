@@ -422,14 +422,18 @@ function importCaptures(url) {
             $iconLabel = $tx->type === 'transfer' ? '⇄' : $cfg['sign'];
         }
     @endphp
-    <div data-tx-row data-id="{{ $tx->id }}"
-         class="flex items-center gap-3 px-4 py-3 border-b border-[#ababab]/10 transition-colors group {{ $rowBg }} {{ $rowHover }}">
+    <div data-tx-row data-id="{{ $tx->id }}" x-data
+         class="relative flex items-center gap-3 px-4 py-3 border-b border-[#ababab]/10 transition-colors group {{ $rowBg }} {{ $rowHover }}">
+
+        {{-- Tocar la fila abre la edición; agarradera y acciones quedan encima --}}
+        <button type="button" data-no-spinner="true" class="absolute inset-0" x-on:click="$dispatch('edit-tx', {{ $tx->id }})"
+                aria-label="Editar {{ $tx->description ?: $cfg['label'] }}"></button>
 
         {{-- La agarradera va en todas las filas para que queden alineadas;
              si el día tiene un solo movimiento se ve apagada e inerte --}}
         @if($canDrag)
         <button type="button" data-drag-handle data-no-spinner="true" title="Arrastrar para acomodar dentro del día"
-            class="w-6 -ml-1 flex-shrink-0 flex items-center justify-center text-[#878787] hover:text-[#878787] cursor-grab active:cursor-grabbing touch-none">
+            class="relative z-10 w-6 -ml-1 flex-shrink-0 flex items-center justify-center text-[#878787] hover:text-[#878787] cursor-grab active:cursor-grabbing touch-none">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
             </svg>
@@ -453,23 +457,14 @@ function importCaptures(url) {
             <p class="text-sm font-semibold text-[#373737] dark:text-white truncate" title="{{ $tx->description ?: $cfg['label'] }}">
                 {{ $tx->description ?: $cfg['label'] }}
             </p>
-            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                <span class="text-[11px] text-[#878787]">{{ $tx->date->translatedFormat('d M') }}</span>
-                @if($tx->category)
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <span class="text-[11px] text-[#878787]">{{ $tx->category->name }}</span>
-                @endif
-                @if($tx->isPendingTransfer())
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <a href="{{ route('transfers.pending') }}" class="text-[11px] font-bold text-warn hover:underline">{{ $isIncoming ? '←' : '→' }} Por conciliar</a>
-                @elseif($isIncoming)
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <span class="text-[11px] text-[#878787]">← {{ $tx->account->name }}</span>
-                @elseif($tx->counterpartyAccount)
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <span class="text-[11px] text-[#878787]">→ {{ $tx->counterpartyAccount->name }}</span>
-                @endif
-            </div>
+            <p class="mt-0.5 text-xs text-[#878787] truncate">
+                {{ $tx->date->translatedFormat('d M') }}@if(! $tx->isPendingTransfer())@if($isIncoming) · ← {{ $tx->account->name }}@elseif($tx->counterpartyAccount) · → {{ $tx->counterpartyAccount->name }}@endif @endif
+            </p>
+            @if($tx->isPendingTransfer())
+            <a href="{{ route('transfers.pending') }}" class="relative z-10 tap-x inline-block text-xs font-bold text-warn hover:underline">{{ $isIncoming ? '←' : '→' }} Por conciliar</a>
+            @elseif($tx->category)
+            <p class="text-xs text-[#878787] truncate">{{ $tx->category->name }}</p>
+            @endif
         </div>
 
         {{-- Monto + saldo corrido --}}
@@ -480,20 +475,21 @@ function importCaptures(url) {
             @if(isset($runningBalances[$tx->id]))
             @php $rb = (float) $runningBalances[$tx->id]; @endphp
             <p class="text-[11px] tabular-nums mt-0.5 {{ $rb < 0 ? 'text-red-400' : 'text-[#878787]' }}">
-                ${{ number_format($rb, 2) }}
+                {{ $rb < 0 ? '−' : '' }}${{ number_format(abs($rb), 2) }}
             </p>
             @endif
         </div>
 
         {{-- Con mouse aparecen al pasar por la fila; en táctil (iPad incluido)
              siguen siempre visibles, ver .row-actions en app.css --}}
-        <div class="row-actions flex items-center gap-0.5 flex-shrink-0" x-data>
+        <x-row-menu>
             <button type="button" data-no-spinner="true"
                x-on:click="$dispatch('edit-tx', {{ $tx->id }})"
                class="w-7 h-7 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors" title="Editar">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                 </svg>
+                    <span class="row-action-label">Editar</span>
             </button>
             <form method="POST" action="{{ route('transactions.duplicate', $tx) }}">
                 @csrf
@@ -503,6 +499,7 @@ function importCaptures(url) {
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                     </svg>
+                    <span class="row-action-label">Duplicar</span>
                 </button>
             </form>
             <form method="POST" action="{{ route('transactions.destroy', $tx) }}"
@@ -514,9 +511,10 @@ function importCaptures(url) {
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                     </svg>
+                    <span class="row-action-label">Eliminar</span>
                 </button>
             </form>
-        </div>
+        </x-row-menu>
     </div>
     @endforeach
     </div>

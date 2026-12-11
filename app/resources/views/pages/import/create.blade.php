@@ -1,6 +1,6 @@
 <x-app-layout title="Importar capturas">
 <div class="max-w-3xl mx-auto" x-data="bulkImport({{ $max }})" x-on:paste.window="onPaste($event)">
-    <x-page-header title="Importar capturas de todas tus cuentas" :back="route('accounts.index')" />
+    <x-page-header title="Importar capturas" :back="route('accounts.index')" />
 
     @if(! $configured)
     <x-card class="text-center py-10 px-6">

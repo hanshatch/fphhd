@@ -52,20 +52,20 @@
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-xs font-bold text-[#878787] uppercase tracking-widest">Flujo de {{ now()->translatedFormat('F Y') }}</h2>
                     <a href="{{ route('transactions.index', ['from' => $flow['from'], 'to' => $flow['to']]) }}"
-                       class="text-xs text-positive hover:underline font-semibold">Ver detalle →</a>
+                       class="text-xs text-positive hover:underline font-semibold tap-x">Ver detalle →</a>
                 </div>
-                <div class="grid grid-cols-3 gap-4">
-                    <div class="text-center">
-                        <div class="text-xs text-[#878787] mb-1 uppercase tracking-wider">Ingresos</div>
-                        <div class="text-xl font-bold text-positive tabular-nums">${{ number_format((float)$flow['income'], 2) }}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+                    <div class="flex items-baseline justify-between sm:block sm:text-center">
+                        <div class="text-xs text-[#878787] sm:mb-1 uppercase tracking-wider">Ingresos</div>
+                        <div class="text-lg sm:text-xl font-bold text-positive tabular-nums">${{ number_format((float)$flow['income'], 2) }}</div>
                     </div>
-                    <div class="text-center">
-                        <div class="text-xs text-[#878787] mb-1 uppercase tracking-wider">Egresos</div>
-                        <div class="text-xl font-bold text-negative tabular-nums">${{ number_format((float)$flow['expenses'], 2) }}</div>
+                    <div class="flex items-baseline justify-between sm:block sm:text-center">
+                        <div class="text-xs text-[#878787] sm:mb-1 uppercase tracking-wider">Egresos</div>
+                        <div class="text-lg sm:text-xl font-bold text-negative tabular-nums">${{ number_format((float)$flow['expenses'], 2) }}</div>
                     </div>
-                    <div class="text-center">
-                        <div class="text-xs text-[#878787] mb-1 uppercase tracking-wider">Neto</div>
-                        <div class="text-xl font-bold tabular-nums {{ (float)$flow['net'] >= 0 ? 'text-positive' : 'text-negative' }}">
+                    <div class="flex items-baseline justify-between sm:block sm:text-center pt-2 sm:pt-0 border-t border-[#ababab]/15 sm:border-0">
+                        <div class="text-xs text-[#878787] sm:mb-1 uppercase tracking-wider">Neto</div>
+                        <div class="text-lg sm:text-xl font-bold tabular-nums {{ (float)$flow['net'] >= 0 ? 'text-positive' : 'text-negative' }}">
                             {{ (float)$flow['net'] >= 0 ? '+' : '−' }}${{ number_format(abs((float)$flow['net']), 2) }}
                         </div>
                     </div>
@@ -202,7 +202,7 @@
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-xs font-bold text-[#878787] uppercase tracking-widest">Top gastos del mes</h2>
                 <a href="{{ route('transactions.index', ['type' => 'expense', 'from' => $flow['from'], 'to' => $flow['to']]) }}"
-                   class="text-xs text-positive hover:underline font-semibold">Ver todos →</a>
+                   class="text-xs text-positive hover:underline font-semibold tap-x">Ver todos →</a>
             </div>
             @if($topCategories->isEmpty())
                 <div class="text-center py-6">
@@ -312,7 +312,7 @@
             <x-card class="p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-xs font-bold text-[#878787] uppercase tracking-widest">Saldos por cuenta</h2>
-                    <a href="{{ route('accounts.index') }}" class="text-xs text-positive hover:underline font-semibold">Gestionar →</a>
+                    <a href="{{ route('accounts.index') }}" class="text-xs text-positive hover:underline font-semibold tap-x">Gestionar →</a>
                 </div>
                 @if($accounts->isEmpty())
                     <div class="text-center py-6">
@@ -355,7 +355,7 @@
             <x-card class="p-5 h-full">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-xs font-bold text-[#878787] uppercase tracking-widest">Rendimientos del mes</h2>
-                    <a href="{{ route('reports.index', ['type' => 'yields']) }}" class="text-[11px] text-positive font-semibold hover:underline">Ver reporte →</a>
+                    <a href="{{ route('reports.index', ['type' => 'yields']) }}" class="text-xs text-positive font-semibold hover:underline tap-x">Ver reporte →</a>
                 </div>
 
                 @if($yieldPending->isNotEmpty())
@@ -400,7 +400,7 @@
         <div class="flex items-center justify-between p-5 border-b border-[#efeded] dark:border-white/10">
             <h2 class="text-xs font-bold text-[#878787] uppercase tracking-widest">Últimos movimientos</h2>
             <a href="{{ route('transactions.create') }}"
-               class="inline-flex items-center gap-1.5 text-xs text-positive hover:underline font-semibold">
+               class="inline-flex items-center gap-1.5 text-xs text-positive hover:underline font-semibold tap-x">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                 Registrar
             </a>

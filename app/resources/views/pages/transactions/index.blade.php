@@ -33,7 +33,7 @@ $now = now();
     {{-- En móvil se colapsan; en escritorio siempre a la vista (lg:!grid / lg:!flex) --}}
     <div x-data="{ open: {{ request()->hasAny(['account_id','type','from','to']) ? 'true' : 'false' }} }">
         <button type="button" data-no-spinner="true" x-on:click="open = !open"
-                class="lg:hidden flex items-center gap-1.5 text-xs font-semibold text-[#878787] hover:text-positive transition-colors mb-2">
+                class="lg:hidden flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-[#878787] hover:text-positive transition-colors">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
             </svg>
@@ -62,12 +62,11 @@ $now = now();
 
             <input type="date" name="to" value="{{ request('to') }}"
                 class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-        </div>
 
             <div class="col-span-2 sm:col-span-4 lg:col-span-1 flex gap-2">
-                <x-btn type="submit" class="text-xs py-2 px-4">Filtrar</x-btn>
+                <x-btn type="submit" class="text-sm min-h-[44px] px-5">Filtrar</x-btn>
                 @if($hasFilter)
-                <x-btn variant="secondary" href="{{ route('transactions.index') }}" class="text-xs py-2 px-4">Limpiar</x-btn>
+                <x-btn variant="secondary" href="{{ route('transactions.index') }}" class="text-sm min-h-[44px] px-5">Limpiar</x-btn>
                 @endif
             </div>
         </div>
@@ -161,22 +160,14 @@ $now = now();
             <p class="text-sm font-semibold text-[#373737] dark:text-white truncate" title="{{ $tx->description ?: $cfg['label'] }}">
                 {{ $tx->description ?: $cfg['label'] }}
             </p>
-            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                <span class="text-[11px] text-[#878787]">{{ $tx->date->translatedFormat('d M') }}</span>
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <span class="text-[11px] text-[#878787]">{{ $tx->account->name }}</span>
-                @if($tx->category)
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <span class="text-[11px] text-[#878787]">{{ $tx->category->name }}</span>
-                @endif
-                @if($tx->isPendingTransfer())
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <a href="{{ route('transfers.pending') }}" class="text-[11px] font-bold text-warn hover:underline">{{ $tx->transfer_pending === 'in' ? '←' : '→' }} Por conciliar</a>
-                @elseif($tx->counterpartyAccount)
-                <span class="text-[#ababab]/60 text-[11px]">·</span>
-                <span class="text-[11px] text-[#878787]">→ {{ $tx->counterpartyAccount->name }}</span>
-                @endif
-            </div>
+            <p class="mt-0.5 text-xs text-[#878787] truncate">
+                {{ $tx->date->translatedFormat('d M') }} · {{ $tx->account->name }}@if(! $tx->isPendingTransfer() && $tx->counterpartyAccount) → {{ $tx->counterpartyAccount->name }}@endif
+            </p>
+            @if($tx->isPendingTransfer())
+            <a href="{{ route('transfers.pending') }}" class="relative z-10 tap-x inline-block text-xs font-bold text-warn hover:underline">{{ $tx->transfer_pending === 'in' ? '←' : '→' }} Por conciliar</a>
+            @elseif($tx->category)
+            <p class="text-xs text-[#878787] truncate">{{ $tx->category->name }}</p>
+            @endif
         </div>
 
         {{-- Monto --}}
@@ -188,7 +179,7 @@ $now = now();
         </div>
 
         {{-- Acciones: con mouse aparecen al pasar por la fila (ver .row-actions) --}}
-        <div class="row-actions relative z-10 flex items-center gap-0.5 flex-shrink-0">
+        <x-row-menu>
             {{-- Editar --}}
             <a href="{{ route('transactions.edit', $tx) }}"
                class="w-7 h-7 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors"
@@ -196,6 +187,7 @@ $now = now();
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                 </svg>
+                    <span class="row-action-label">Editar</span>
             </a>
             {{-- Duplicar --}}
             <form method="POST" action="{{ route('transactions.duplicate', $tx) }}">
@@ -206,6 +198,7 @@ $now = now();
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                     </svg>
+                    <span class="row-action-label">Duplicar</span>
                 </button>
             </form>
             {{-- Eliminar --}}
@@ -218,9 +211,10 @@ $now = now();
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                     </svg>
+                    <span class="row-action-label">Eliminar</span>
                 </button>
             </form>
-        </div>
+        </x-row-menu>
     </div>
     @endforeach
 </div>

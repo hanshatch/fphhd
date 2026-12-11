@@ -94,28 +94,28 @@
                     {{-- Registrar --}}
                     @if($plan->is_active)
                     <a href="{{ route('income-plans.register.show', $plan) }}"
-                       class="w-8 h-8 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors"
+                       class="w-10 h-10 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors"
                        title="Registrar ingreso real">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </a>
                     @endif
                     {{-- Editar --}}
                     <a href="{{ route('income-plans.edit', $plan) }}" title="Editar"
-                       class="w-8 h-8 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors">
+                       class="w-10 h-10 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     </a>
                     {{-- Clonar --}}
                     <form method="POST" action="{{ route('income-plans.duplicate', $plan) }}">
                         @csrf
                         <button type="submit" title="Clonar"
-                            class="w-8 h-8 flex items-center justify-center text-[#878787] hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors">
+                            class="w-10 h-10 flex items-center justify-center text-[#878787] hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                         </button>
                     </form>
                     {{-- Pausar/Reactivar --}}
                     <form method="POST" action="{{ route('income-plans.toggle', $plan) }}">
                         @csrf
-                        <button type="submit" class="w-8 h-8 flex items-center justify-center text-[#878787] hover:text-warn hover:bg-amber-50 dark:hover:bg-amber-500/10 rounded-lg transition-colors"
+                        <button type="submit" class="w-10 h-10 flex items-center justify-center text-[#878787] hover:text-warn hover:bg-amber-50 dark:hover:bg-amber-500/10 rounded-lg transition-colors"
                                 title="{{ $plan->is_active ? 'Pausar' : 'Reactivar' }}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 @if($plan->is_active)

@@ -96,16 +96,11 @@
     </aside>
 
     {{-- ── Área principal ───────────────────────────────────────── --}}
-    <div class="flex-1 lg:pl-60 flex flex-col min-h-full">
+    <div class="flex-1 min-w-0 lg:pl-60 flex flex-col min-h-full">
 
         {{-- Header móvil --}}
-        <header class="lg:hidden sticky top-0 z-20 bg-[#373737] h-14 flex items-center justify-between px-4">
+        <header class="lg:hidden sticky top-0 z-20 bg-[#373737] h-14 pt-[env(safe-area-inset-top)] box-content flex items-center justify-between px-4">
             <span class="text-white text-lg font-light">hans<span class="text-[#76a72b] font-bold">hatch</span> <span class="text-white/30 text-xs uppercase tracking-widest">fp</span></span>
-            <a href="{{ route('transactions.create') }}"
-               class="flex items-center gap-1.5 bg-[#76a72b] hover:bg-[#659220] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                Nuevo
-            </a>
         </header>
 
         {{-- Contenido: ancho máximo para que en monitores grandes no se estire --}}

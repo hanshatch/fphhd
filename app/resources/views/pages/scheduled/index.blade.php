@@ -39,7 +39,7 @@ $days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 {{-- ── Navegación de mes ─────────────────────────────────────────── --}}
 <div class="flex items-center justify-between mb-4">
     <a href="?month={{ $prev }}" aria-label="Mes anterior" title="Mes anterior"
-       class="w-9 h-9 flex items-center justify-center rounded-full bg-white dark:bg-[#2a2a2a] border border-[#ababab]/20 text-[#878787] hover:text-positive hover:border-[#76a72b] transition-colors">
+       class="w-11 h-11 flex items-center justify-center rounded-full bg-white dark:bg-[#2a2a2a] border border-[#ababab]/20 text-[#878787] hover:text-positive hover:border-[#76a72b] transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
         </svg>
@@ -50,7 +50,7 @@ $days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
     </h2>
 
     <a href="?month={{ $next }}" aria-label="Mes siguiente" title="Mes siguiente"
-       class="w-9 h-9 flex items-center justify-center rounded-full bg-white dark:bg-[#2a2a2a] border border-[#ababab]/20 text-[#878787] hover:text-positive hover:border-[#76a72b] transition-colors">
+       class="w-11 h-11 flex items-center justify-center rounded-full bg-white dark:bg-[#2a2a2a] border border-[#ababab]/20 text-[#878787] hover:text-positive hover:border-[#76a72b] transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
         </svg>
@@ -101,13 +101,13 @@ $days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
             <div class="flex flex-col gap-0.5 mt-1">
                 @if($hasIncome)
                 @php $inc = collect($items)->where('type','income')->sum('amount') @endphp
-                <span class="text-[10px] lg:text-[11px] font-bold text-positive tabular-nums leading-tight truncate">
+                <span class="text-[11px] font-bold text-positive tabular-nums leading-tight truncate">
                     +${{ number_format($inc, 0) }}
                 </span>
                 @endif
                 @if($hasCharge)
                 @php $out = collect($items)->where('type','charge')->sum('amount') @endphp
-                <span class="text-[10px] lg:text-[11px] font-bold text-negative tabular-nums leading-tight truncate">
+                <span class="text-[11px] font-bold text-negative tabular-nums leading-tight truncate">
                     -${{ number_format($out, 0) }}
                 </span>
                 @endif

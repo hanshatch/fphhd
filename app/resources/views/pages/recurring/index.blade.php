@@ -112,7 +112,7 @@
                 <div class="flex items-start gap-3">
                     {{-- Día del mes en que cae --}}
                     <div class="flex-shrink-0 w-10 text-center rounded-lg bg-[#efeded] dark:bg-white/10 py-1">
-                        <p class="text-[9px] font-bold uppercase text-[#878787] leading-none">Día</p>
+                        <p class="text-[11px] font-bold uppercase text-[#878787] leading-none">Día</p>
                         <p class="text-base font-bold tabular-nums text-[#373737] dark:text-white leading-tight">{{ $charge->day_of_month }}</p>
                     </div>
 

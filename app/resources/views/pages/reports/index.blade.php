@@ -6,9 +6,9 @@
 <div class="flex gap-1 mb-5 bg-white dark:bg-[#2a2a2a] rounded-xl p-1 border border-[#ababab]/15 shadow-sm">
     @foreach(['annual' => ['Anual', 'M3 3v18h18'], 'categories' => ['Categorías', 'M7 7h.01M7 3H5a2 2 0 00-2 2v2a2 2 0 00.586 1.414l9 9A2 2 0 0014 19l5-5a2 2 0 000-2.828l-9-9A2 2 0 007 3z'], 'sources' => ['Fuentes', 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6'], 'yields' => ['Rendimientos', 'M9 8h6m-5 4h4m-6.5 8L12 18l4.5 2V6a2 2 0 00-2-2h-5a2 2 0 00-2 2v14zM9 8l6 8']] as $key => [$label, $iconPath])
     <a href="?type={{ $key }}&year={{ $year }}&month={{ $month }}@if($accountId)&account_id={{ $accountId }}@endif"
-       class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors duration-150
+       class="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-1 min-h-[44px] rounded-lg text-xs font-bold transition-colors duration-150
            {{ $type === $key ? 'bg-[#76a72b] text-white shadow-sm' : 'text-[#878787] hover:text-[#373737] hover:bg-[#efeded]' }}">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="hidden sm:block w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $iconPath }}"/>
         </svg>
         {{ $label }}
@@ -23,18 +23,18 @@
 
     @if($type === 'annual')
     <select name="year" onchange="this.form.submit()"
-        class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
+        class="min-h-[44px] rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
         @for($y = now()->year; $y >= now()->year - 4; $y--)
         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
         @endfor
     </select>
     @else
     <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-        class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
+        class="min-h-[44px] rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
     @endif
 
     <select name="account_id" onchange="this.form.submit()"
-        class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
+        class="min-h-[44px] rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
         <option value="">Todas las cuentas</option>
         @foreach($accounts as $a)
         <option value="{{ $a->id }}" {{ $accountId == $a->id ? 'selected' : '' }}>{{ $a->displayLabel() }}</option>
@@ -49,16 +49,16 @@
 @if($type === 'annual')
 
 {{-- Resumen del año --}}
-<div class="grid grid-cols-3 gap-3 mb-5">
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
     <div class="bg-white dark:bg-[#2a2a2a] rounded-xl border border-[#ababab]/20 p-4 text-center">
         <p class="text-[11px] text-[#878787] uppercase tracking-wider mb-1">Ingresos {{ $year }}</p>
-        <p class="text-lg font-bold text-positive tabular-nums">${{ number_format($totalIncome, 2) }}</p>
+        <p class="text-base sm:text-lg font-bold text-positive tabular-nums">${{ number_format($totalIncome, 2) }}</p>
     </div>
     <div class="bg-white dark:bg-[#2a2a2a] rounded-xl border border-[#ababab]/20 p-4 text-center">
         <p class="text-[11px] text-[#878787] uppercase tracking-wider mb-1">Egresos {{ $year }}</p>
-        <p class="text-lg font-bold text-negative tabular-nums">${{ number_format($totalExpense, 2) }}</p>
+        <p class="text-base sm:text-lg font-bold text-negative tabular-nums">${{ number_format($totalExpense, 2) }}</p>
     </div>
-    <div class="rounded-xl p-4 text-center {{ $netBalance >= 0 ? 'bg-[#76a72b]/10 border border-[#76a72b]/20' : 'bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20' }}">
+    <div class="col-span-2 sm:col-span-1 rounded-xl p-4 text-center {{ $netBalance >= 0 ? 'bg-[#76a72b]/10 border border-[#76a72b]/20' : 'bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20' }}">
         <p class="text-[11px] text-[#878787] uppercase tracking-wider mb-1">Balance</p>
         <p class="text-lg font-bold tabular-nums {{ $netBalance >= 0 ? 'text-positive' : 'text-negative' }}">
             {{ $netBalance >= 0 ? '+' : '−' }}${{ number_format(abs($netBalance), 2) }}
@@ -82,7 +82,7 @@
                 <th class="px-4 py-3 text-left text-[11px] font-bold text-[#878787] uppercase tracking-wider">Mes</th>
                 <th class="px-4 py-3 text-right text-[11px] font-bold text-[#878787] uppercase tracking-wider">Ingresos</th>
                 <th class="px-4 py-3 text-right text-[11px] font-bold text-[#878787] uppercase tracking-wider">Egresos</th>
-                <th class="px-4 py-3 text-right text-[11px] font-bold text-[#878787] uppercase tracking-wider">Neto</th>
+                <th class="px-4 py-3 text-right text-[11px] font-bold text-[#878787] uppercase tracking-wider hidden sm:table-cell">Neto</th>
                 <th class="px-4 py-3 text-right text-[11px] font-bold text-[#878787] uppercase tracking-wider hidden sm:table-cell">Acumulado</th>
             </tr>
         </thead>
@@ -90,14 +90,20 @@
             @foreach($rows as $row)
             @php $hasData = $row['income'] > 0 || $row['expense'] > 0; @endphp
             <tr class="{{ $hasData ? '' : 'opacity-40' }} hover:bg-[#fafafa] dark:hover:bg-white/5 transition-colors">
-                <td class="px-4 py-3 font-medium text-[#373737] dark:text-white capitalize">{{ $row['label'] }}</td>
+                <td class="px-4 py-3 font-medium text-[#373737] dark:text-white">
+                    <span class="capitalize">{{ $row['label'] }}</span>
+                    @if($row['net'] != 0)
+                    {{-- En móvil el neto va bajo el mes: cuatro columnas de montos no caben en 375px --}}
+                    <span class="sm:hidden block text-xs font-semibold tabular-nums {{ $row['net'] >= 0 ? 'text-positive' : 'text-negative' }}">{{ $row['net'] > 0 ? '+' : '−' }}${{ number_format(abs($row['net']), 2) }}</span>
+                    @endif
+                </td>
                 <td class="px-4 py-3 text-right tabular-nums text-positive font-semibold">
                     {{ $row['income'] > 0 ? '+$'.number_format($row['income'], 2) : '—' }}
                 </td>
                 <td class="px-4 py-3 text-right tabular-nums text-negative font-semibold">
                     {{ $row['expense'] > 0 ? '-$'.number_format($row['expense'], 2) : '—' }}
                 </td>
-                <td class="px-4 py-3 text-right tabular-nums font-bold {{ $row['net'] >= 0 ? 'text-positive' : 'text-negative' }}">
+                <td class="px-4 py-3 text-right tabular-nums font-bold hidden sm:table-cell {{ $row['net'] >= 0 ? 'text-positive' : 'text-negative' }}">
                     {{ $row['net'] != 0 ? ($row['net'] > 0 ? '+' : '−').'$'.number_format(abs($row['net']), 2) : '—' }}
                 </td>
                 <td class="px-4 py-3 text-right tabular-nums text-[#878787] hidden sm:table-cell">
@@ -209,18 +215,18 @@
 @elseif($type === 'yields')
 
 {{-- Resumen --}}
-<div class="grid grid-cols-3 gap-3 mb-5">
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
     <div class="bg-white dark:bg-[#2a2a2a] rounded-xl border border-[#ababab]/20 p-4 text-center">
         <p class="text-[11px] text-[#878787] uppercase tracking-wider mb-1">Últimos {{ $yieldMonths }} meses</p>
-        <p class="text-lg font-bold text-positive tabular-nums">${{ number_format($yieldTotal, 2) }}</p>
+        <p class="text-base sm:text-lg font-bold text-positive tabular-nums">${{ number_format($yieldTotal, 2) }}</p>
     </div>
     <div class="bg-white dark:bg-[#2a2a2a] rounded-xl border border-[#ababab]/20 p-4 text-center">
         <p class="text-[11px] text-[#878787] uppercase tracking-wider mb-1 capitalize">{{ $prevMonthName }}</p>
-        <p class="text-lg font-bold text-positive tabular-nums">${{ number_format($yieldPrevTotal, 2) }}</p>
+        <p class="text-base sm:text-lg font-bold text-positive tabular-nums">${{ number_format($yieldPrevTotal, 2) }}</p>
     </div>
-    <div class="bg-[#76a72b]/10 border border-[#76a72b]/20 rounded-xl p-4 text-center">
+    <div class="col-span-2 sm:col-span-1 bg-[#76a72b]/10 border border-[#76a72b]/20 rounded-xl p-4 text-center">
         <p class="text-[11px] text-[#878787] uppercase tracking-wider mb-1">Promedio mensual</p>
-        <p class="text-lg font-bold text-positive tabular-nums">${{ number_format($yieldAvgMonth, 2) }}</p>
+        <p class="text-base sm:text-lg font-bold text-positive tabular-nums">${{ number_format($yieldAvgMonth, 2) }}</p>
     </div>
 </div>
 

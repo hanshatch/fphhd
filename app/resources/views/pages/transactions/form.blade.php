@@ -60,6 +60,9 @@ $action = $transaction->exists
     background: transparent;
     min-width: 0;
     padding: 0;
+    /* Toda la altura del renglón es área de toque, no solo la línea de texto */
+    align-self: stretch;
+    min-height: 52px;
     /* selects nativos iOS — mejor UX que appearance:none */
 }
 input.tx-row-value::placeholder { color: #ababab; }
@@ -78,7 +81,7 @@ input.tx-row-value::placeholder { color: #ababab; }
 
         {{-- Cancelar --}}
         <a href="{{ route('transactions.index') }}" aria-label="Regresar"
-           style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f2f2f7;color:#878787;text-decoration:none;flex-shrink:0">
+           style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f2f2f7;color:#878787;text-decoration:none;flex-shrink:0">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
             </svg>
@@ -101,7 +104,7 @@ input.tx-row-value::placeholder { color: #ababab; }
 
         {{-- Guardar --}}
         <button type="submit" form="mobile-form" aria-label="Guardar"
-                style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;border:none;cursor:pointer;flex-shrink:0"
+                style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;border:none;cursor:pointer;flex-shrink:0"
                 :style="{ background: accentColor }">
             <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>

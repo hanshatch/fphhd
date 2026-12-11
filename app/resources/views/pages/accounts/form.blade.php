@@ -256,7 +256,7 @@
                                 <template x-if="!preview">
                                     <div class="text-center">
                                         <svg class="w-6 h-6 text-[#878787] mx-auto mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                        <span class="text-[10px] text-[#878787]">Logo</span>
+                                        <span class="text-[11px] text-[#878787]">Logo</span>
                                     </div>
                                 </template>
                                 {{-- Overlay extracting --}}
@@ -278,7 +278,7 @@
                                 <input type="color" name="color"
                                     value="{{ old('color', $account->color ?? '#76a72b') }}"
                                     x-ref="colorPicker"
-                                    class="h-9 w-14 rounded-lg border border-[#ababab]/40 cursor-pointer p-1 bg-white flex-shrink-0 transition-colors"
+                                    class="h-11 w-14 rounded-lg border border-[#ababab]/40 cursor-pointer p-1 bg-white flex-shrink-0 transition-colors"
                                     :style="extracted ? 'box-shadow:0 0 0 3px #76a72b44' : ''">
                                 <div>
                                     <p class="text-xs text-[#373737] dark:text-white font-medium" x-text="extracted ? '✓ Color extraído del logo' : 'Color identificador'"></p>
@@ -290,13 +290,13 @@
                             <div class="flex gap-2 flex-wrap">
                                 <button type="button" data-no-spinner="true"
                                     x-on:click="$refs.logoInput.click()"
-                                    class="h-8 px-3 text-xs font-semibold border border-[#ababab]/40 rounded-lg hover:border-[#76a72b] hover:text-positive text-[#878787] transition-colors">
+                                    class="min-h-[44px] px-4 text-sm font-semibold border border-[#ababab]/40 rounded-lg hover:border-[#76a72b] hover:text-positive text-[#878787] transition-colors">
                                     <span x-text="hasLogo ? 'Cambiar logo' : 'Subir logo'"></span>
                                 </button>
                                 <template x-if="hasLogo">
                                     <button type="button" data-no-spinner="true"
                                         x-on:click="removeLogo()"
-                                        class="h-8 px-3 text-xs font-semibold border border-red-200 rounded-lg text-negative hover:bg-red-50 transition-colors">
+                                        class="min-h-[44px] px-4 text-sm font-semibold border border-red-200 rounded-lg text-negative hover:bg-red-50 transition-colors">
                                         Quitar logo
                                     </button>
                                 </template>
@@ -309,11 +309,11 @@
                 </div>
 
                 @if($account->exists)
-                <div class="flex items-center gap-3 p-3 rounded-xl bg-[#efeded]/50 dark:bg-white/5">
+                <label for="is_active" class="flex items-center gap-3 min-h-[52px] px-4 rounded-xl bg-[#efeded]/50 dark:bg-white/5 cursor-pointer">
                     <input type="checkbox" name="is_active" id="is_active" value="1" {{ $account->is_active ? 'checked' : '' }}
-                        class="w-4 h-4 text-positive rounded border-[#ababab] focus:ring-[#76a72b]">
-                    <label for="is_active" class="text-sm text-[#373737] dark:text-white font-medium">Cuenta activa</label>
-                </div>
+                        class="w-5 h-5 text-positive rounded border-[#ababab] focus:ring-[#76a72b]">
+                    <span class="text-sm text-[#373737] dark:text-white font-medium">Cuenta activa</span>
+                </label>
                 @endif
 
                 <div>
