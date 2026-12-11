@@ -88,39 +88,73 @@ class StatementImportService
      */
     public function analyze(Account $account, array $images): ?string
     {
-        $expenseCats = Category::active()->ofKind(Category::KIND_EXPENSE)->orderBy('name')->pluck('name')->all();
-        $incomeCats  = Category::active()->ofKind(Category::KIND_INCOME)->orderBy('name')->pluck('name')->all();
-
-        $rows     = [];
-        $found    = [];
-        $screens  = [];
-        $spans    = [];
-        $analyzed = false;
-        $apps     = array_values(array_diff(array_keys(Account::INSTITUTION_LABELS), [Account::INST_EFECTIVO, Account::INST_OTHER]));
-
         $context = 'La cuenta es «' . $account->name . '» (' . $account->institutionLabel() . ', ' . $account->type . '). '
             . $this->accountHint($account);
 
+        $parsed = [];
+
         /** @var UploadedFile $image */
         foreach ($images as $image) {
-            $items = $this->vision->parseCharges(
-                base64_encode($image->get()),
-                $image->getMimeType() ?: 'image/jpeg',
-                $expenseCats,
-                $incomeCats,
-                trim($context),
-                self::MAX_ITEMS_PER_IMAGE,
-                $apps,
-            );
+            $parsed[] = $this->parseImage($image, trim($context));
+        }
 
-            $screens[] = $this->vision->lastScreen;
+        if (collect($parsed)->every(fn ($p) => $p['items'] === null)) {
+            return null;
+        }
+
+        return $this->prepare($account, $parsed);
+    }
+
+    /** Bancos que el lector puede reconocer en una captura */
+    public function apps(): array
+    {
+        return array_values(array_diff(array_keys(Account::INSTITUTION_LABELS), [Account::INST_EFECTIVO, Account::INST_OTHER]));
+    }
+
+    /**
+     * Lee una captura: sus renglones y lo que se reconoce de la pantalla. Con
+     * $accounts (etiquetas) el lector también dice de cuál cuenta es.
+     *
+     * @return array{items: ?array, screen: array}
+     */
+    public function parseImage(UploadedFile $image, string $context, array $accounts = []): array
+    {
+        $items = $this->vision->parseCharges(
+            base64_encode($image->get()),
+            $image->getMimeType() ?: 'image/jpeg',
+            Category::active()->ofKind(Category::KIND_EXPENSE)->orderBy('name')->pluck('name')->all(),
+            Category::active()->ofKind(Category::KIND_INCOME)->orderBy('name')->pluck('name')->all(),
+            $context,
+            self::MAX_ITEMS_PER_IMAGE,
+            $this->apps(),
+            $accounts,
+        );
+
+        return ['items' => $items, 'screen' => $this->vision->lastScreen];
+    }
+
+    /**
+     * Arma el borrador de una cuenta con capturas ya leídas: descarta lo que se
+     * repite entre capturas, detecta duplicados, transferencias y recurrentes.
+     * Devuelve el token del borrador.
+     *
+     * @param  list<array{items: ?array, screen: array}>  $parsed
+     */
+    public function prepare(Account $account, array $parsed): string
+    {
+        $rows    = [];
+        $found   = [];
+        $screens = [];
+        $spans   = [];
+
+        foreach ($parsed as ['items' => $items, 'screen' => $screen]) {
+            $screens[] = $screen;
 
             if ($items === null) {
                 continue;
             }
 
-            $analyzed = true;
-            $spans[]  = $this->span($items);
+            $spans[] = $this->span($items);
 
             // Renglones de capturas ANTERIORES aún sin empatar con uno de esta. Dos renglones
             // idénticos en la MISMA captura son dos movimientos reales (dos retiros de $17,000
@@ -144,10 +178,6 @@ class StatementImportService
 
                 $found[] = [$item, $pocket];
             }
-        }
-
-        if (! $analyzed) {
-            return null;
         }
 
         $found = $this->markInterest($account, $found);
@@ -281,6 +311,12 @@ class StatementImportService
         $debits = Account::where('is_active', true)->where('institution', Account::INST_NU)->where('type', Account::TYPE_DEBIT)->get();
 
         return $debits->count() === 1 ? $debits->first() : $account;
+    }
+
+    /** Reemplaza los renglones de un borrador (la importación de varias cuentas une transferencias) */
+    public function putDraft(Account $account, string $token, array $rows): void
+    {
+        Cache::put($this->key($account, $token), $rows, now()->addMinutes(self::TTL_MINUTES));
     }
 
     /** Borrador guardado, o null si expiró */
@@ -586,7 +622,7 @@ class StatementImportService
     private const POCKET_OUT = '/retiraste dinero de tu cajita/';
 
     /** Pista para el lector según la institución y si la cuenta es la de débito o una cajita */
-    private function accountHint(Account $account): string
+    public function accountHint(Account $account): string
     {
         if ($account->institution !== 'nu') {
             return self::INSTITUTION_HINTS[$account->institution] ?? '';

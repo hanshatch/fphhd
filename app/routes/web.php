@@ -12,6 +12,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecurringChargeController;
 use App\Http\Controllers\ScheduledController;
 use App\Http\Controllers\SourceController;
+use App\Http\Controllers\BulkImportController;
 use App\Http\Controllers\StatementImportController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Auth;
@@ -46,6 +47,14 @@ Route::middleware(['auth', 'totp'])->group(function () {
     Route::post('/accounts/{account}/import',          [StatementImportController::class, 'upload'])->name('accounts.import.upload');
     Route::get('/accounts/{account}/import/{token}',   [StatementImportController::class, 'review'])->name('accounts.import.review');
     Route::post('/accounts/{account}/import/{token}',  [StatementImportController::class, 'store'])->name('accounts.import.store');
+
+    // Capturas de todas las cuentas a la vez
+    Route::get('/import',                  [BulkImportController::class, 'create'])->name('import.create');
+    Route::post('/import',                 [BulkImportController::class, 'start'])->name('import.start');
+    Route::post('/import/{batch}/scan',    [BulkImportController::class, 'scan'])->name('import.scan');
+    Route::post('/import/{batch}/assign',  [BulkImportController::class, 'assign'])->name('import.assign');
+    Route::get('/import/{batch}',          [BulkImportController::class, 'review'])->name('import.review');
+    Route::post('/import/{batch}',         [BulkImportController::class, 'store'])->name('import.store');
     Route::resource('recurring', RecurringChargeController::class)->except('show');
     Route::resource('income-plans', IncomePlanController::class)->except('show');
     Route::get('/income-plans/{incomePlan}/register',  [IncomePlanController::class, 'registerShow'])->name('income-plans.register.show');

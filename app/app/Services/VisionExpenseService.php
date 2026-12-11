@@ -19,7 +19,7 @@ class VisionExpenseService
     }
 
     /** Lo que se alcanzó a identificar de la última captura: título de pantalla y banco */
-    public array $lastScreen = ['title' => null, 'app' => null];
+    public array $lastScreen = ['title' => null, 'app' => null, 'account' => null];
 
     /**
      * Devuelve lista de movimientos:
@@ -35,8 +35,9 @@ class VisionExpenseService
         ?string $caption = null,
         int $maxItems = self::MAX_ITEMS,
         array $apps = [],
+        array $accounts = [],
     ): ?array {
-        $this->lastScreen = ['title' => null, 'app' => null];
+        $this->lastScreen = ['title' => null, 'app' => null, 'account' => null];
 
         if (! $this->isConfigured()) {
             return null;
@@ -59,7 +60,10 @@ class VisionExpenseService
             . 'Si no hay movimientos legibles responde {"charges": []}. '
             . 'Agrega al objeto "title": el título de la pantalla tal como aparece en el encabezado (ej. "Inversión", "Apartado Open", "Tus movimientos") o null si no se ve'
             . ($apps === [] ? '.' : '; y "app": de qué banco o app es la captura, exactamente uno de: ' . implode(', ', $apps)
-                . ', o null si no se puede saber con certeza por el logo, el nombre o el diseño.');
+                . ', o null si no se puede saber con certeza por el logo, el nombre o el diseño.')
+            . ($accounts === [] ? '' : ' Agrega también "account": de cuál de estas cuentas del usuario es la captura, exactamente una de: '
+                . implode(' | ', $accounts) . '. Distíngüelas por el banco, el nombre del producto (débito, tarjeta de crédito, inversión, cajita) '
+                . 'y la terminación de la cuenta o tarjeta que se vea en la pantalla; null si no se puede saber con certeza.');
 
         $userContent = [];
 
@@ -107,6 +111,7 @@ class VisionExpenseService
         $this->lastScreen = [
             'title' => is_string($data['title'] ?? null) ? trim($data['title']) ?: null : null,
             'app'   => is_string($data['app'] ?? null) && in_array($data['app'], $apps, true) ? $data['app'] : null,
+            'account' => is_string($data['account'] ?? null) && in_array(trim($data['account']), $accounts, true) ? trim($data['account']) : null,
         ];
 
         $items = [];
