@@ -20,7 +20,7 @@ class TransactionController extends Controller
             ->orderBy('position', 'asc')
             ->orderBy('id', 'desc');
 
-        $hasFilter = $request->hasAny(['account_id', 'type', 'from', 'to', 'search', 'category_id', 'source_id']);
+        $period = $this->resolvePeriod($request);
 
         if ($request->filled('account_id')) {
             $query->where('account_id', $request->account_id);
@@ -40,15 +40,24 @@ class TransactionController extends Controller
             $query->where('description', 'like', '%' . $request->search . '%');
         }
 
-        // Con filtro de fecha explícito usa ese rango; sin filtro muestra últimos 90 días
-        if ($request->filled('from') || $request->filled('to')) {
-            if ($request->filled('from')) $query->whereDate('date', '>=', $request->from);
-            if ($request->filled('to'))   $query->whereDate('date', '<=', $request->to);
-        } elseif (! $hasFilter) {
-            $query->whereDate('date', '>=', now()->subDays(90)->toDateString());
-        }
+        [$from, $to] = $this->periodRange($period, $request);
+        if ($from) $query->whereDate('date', '>=', $from);
+        if ($to)   $query->whereDate('date', '<=', $to);
 
-        $grouped  = $query->get()->groupBy(fn ($tx) => $tx->date->format('Y-m'));
+        // Cuántos filtros hay puestos (sin contar el periodo por omisión)
+        $activeFilters = collect(['account_id', 'type', 'search', 'category_id', 'source_id'])
+            ->filter(fn ($key) => $request->filled($key))->count()
+            + ($period !== $this->defaultPeriod($request) ? 1 : 0);
+        $hasFilter = $activeFilters > 0;
+
+        $found    = $query->get();
+        $grouped  = $found->groupBy(fn ($tx) => $tx->date->format('Y-m'));
+        // Resumen de lo encontrado; las transferencias no son ingreso ni egreso
+        $summary  = [
+            'count'   => $found->count(),
+            'income'  => bcsum($found->whereIn('type', [Transaction::TYPE_INCOME, Transaction::TYPE_INTEREST])->pluck('amount')),
+            'expense' => bcsum($found->whereIn('type', [Transaction::TYPE_EXPENSE, Transaction::TYPE_FEE])->pluck('amount')),
+        ];
         $accounts = Account::where('is_active', true)->orderBy('name')->get();
 
         $filterCategory = match (true) {
@@ -62,7 +71,47 @@ class TransactionController extends Controller
             default => \App\Models\Source::whereKey((int) $request->input('source_id'))->value('name'),
         };
 
-        return view('pages.transactions.index', compact('grouped', 'accounts', 'hasFilter', 'filterCategory', 'filterSource'));
+        return view('pages.transactions.index', compact(
+            'grouped', 'accounts', 'hasFilter', 'activeFilters', 'filterCategory', 'filterSource', 'period', 'summary'
+        ));
+    }
+
+    public const PERIODS = ['90d', 'month', 'last_month', 'year', 'all', 'custom'];
+
+    /**
+     * Periodo que se muestra: el que eligió el usuario o, si no eligió, el que se deduce:
+     * fechas sueltas (enlaces de Reportes y del Panel) = personalizado; una búsqueda o un
+     * filtro de categoría/fuente recorre todo el historial; sin nada, los últimos 90 días.
+     */
+    private function resolvePeriod(Request $request): string
+    {
+        $asked = $request->input('period');
+
+        return in_array($asked, self::PERIODS, true) ? $asked : $this->defaultPeriod($request);
+    }
+
+    private function defaultPeriod(Request $request): string
+    {
+        return match (true) {
+            $request->filled('from') || $request->filled('to')                                  => 'custom',
+            $request->filled('search') || $request->filled('category_id') || $request->filled('source_id') => 'all',
+            default                                                                             => '90d',
+        };
+    }
+
+    /** @return array{0: ?string, 1: ?string} desde y hasta (Y-m-d) del periodo */
+    private function periodRange(string $period, Request $request): array
+    {
+        $today = now();
+
+        return match ($period) {
+            '90d'        => [$today->copy()->subDays(90)->toDateString(), null],
+            'month'      => [$today->copy()->startOfMonth()->toDateString(), $today->copy()->endOfMonth()->toDateString()],
+            'last_month' => [$today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(), $today->copy()->subMonthNoOverflow()->endOfMonth()->toDateString()],
+            'year'       => [$today->copy()->startOfYear()->toDateString(), null],
+            'custom'     => [$request->filled('from') ? $request->from : null, $request->filled('to') ? $request->to : null],
+            default      => [null, null],
+        };
     }
 
     public function create(Request $request): View

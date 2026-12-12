@@ -18,84 +18,121 @@ $now = now();
     action-label="Nuevo" />
 
 {{-- ── Búsqueda + filtros ───────────────────────────────────────── --}}
-<form method="GET" class="mb-5">
-    {{-- Barra de búsqueda --}}
+@php
+    $typeChips = ['' => 'Todos', 'expense' => 'Egresos', 'income' => 'Ingresos', 'transfer' => 'Transferencias', 'interest' => 'Intereses', 'fee' => 'Comisiones'];
+    $periods   = ['90d' => 'Últimos 90 días', 'month' => 'Este mes', 'last_month' => 'Mes pasado', 'year' => 'Este año', 'all' => 'Todo el historial', 'custom' => 'Fechas…'];
+    $field     = 'w-full min-h-[44px] rounded-xl border bg-white dark:bg-white/5 px-3 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b] transition';
+    $on        = 'border-[#76a72b] bg-[#76a72b]/5 font-semibold';
+    $off       = 'border-[#ababab]/40';
+@endphp
+<form method="GET" class="mb-1" x-data="{ period: '{{ $period }}' }">
+
+    {{-- Búsqueda: Enter (o «Buscar» del teclado) la aplica junto con lo demás --}}
     <div class="relative mb-3">
-        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#878787]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#878787]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input type="text" name="search" value="{{ request('search') }}"
-               placeholder="Buscar movimiento…"
-               class="w-full rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 pl-10 pr-4 py-2.5 text-sm text-[#373737] dark:text-white placeholder-[#ababab] focus:outline-none focus:ring-2 focus:ring-[#76a72b] transition">
+        <input type="search" name="search" value="{{ request('search') }}" enterkeyhint="search" autocomplete="off"
+               aria-label="Buscar movimiento" placeholder="Buscar movimiento…"
+               class="w-full min-h-[48px] rounded-xl border {{ request()->filled('search') ? $on : $off }} bg-white dark:bg-white/5 pl-10 pr-11 text-sm text-[#373737] dark:text-white placeholder-[#ababab] focus:outline-none focus:ring-2 focus:ring-[#76a72b] transition [&::-webkit-search-cancel-button]:hidden">
+        @if(request()->filled('search'))
+        <a href="{{ request()->fullUrlWithoutQuery(['search']) }}" aria-label="Borrar búsqueda"
+           class="absolute right-0 top-0 w-12 h-12 flex items-center justify-center text-[#878787] hover:text-[#373737] dark:hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+        </a>
+        @endif
     </div>
 
-    {{-- Filtros secundarios (colapsables en mobile) --}}
-    {{-- En móvil se colapsan; en escritorio siempre a la vista (lg:!grid / lg:!flex) --}}
-    <div x-data="{ open: {{ request()->hasAny(['account_id','type','from','to']) ? 'true' : 'false' }} }">
-        <button type="button" data-no-spinner="true" x-on:click="open = !open"
-                class="lg:hidden flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-[#878787] hover:text-positive transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
-            </svg>
-            <span x-text="open ? 'Ocultar filtros' : 'Filtros'"></span>
-        </button>
+    {{-- Tipo: se aplica con un toque, sin botón «Filtrar»; la búsqueda y lo demás se conservan --}}
+    <div class="-mx-4 px-4 lg:mx-0 lg:px-0 flex gap-2 overflow-x-auto scroll-px-4 pb-1 mb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Tipo de movimiento">
+        @foreach($typeChips as $value => $label)
+        @php $isOn = (string) request('type', '') === (string) $value; @endphp
+        <button type="submit" name="type" value="{{ $value }}" data-no-spinner="true" aria-pressed="{{ $isOn ? 'true' : 'false' }}"
+                class="snap-start flex-shrink-0 min-h-[44px] px-4 rounded-full text-sm font-semibold border transition-colors
+                       {{ $isOn ? 'bg-[#76a72b] border-[#76a72b] text-white' : 'bg-white dark:bg-white/5 border-[#ababab]/40 text-[#373737] dark:text-white hover:border-[#76a72b]' }}">{{ $label }}</button>
+        @endforeach
+    </div>
 
-        <div x-show="open" x-cloak class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:!grid lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-center mb-2">
-            <select name="account_id"
-                class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-                <option value="">Todas las cuentas</option>
-                @foreach($accounts as $a)
-                <option value="{{ $a->id }}" {{ request('account_id') == $a->id ? 'selected' : '' }}>{{ $a->name }}</option>
-                @endforeach
-            </select>
+    {{-- Cuenta y periodo: selectores nativos del teléfono, se aplican al elegir --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <select name="account_id" aria-label="Cuenta" onchange="this.form.submit()"
+                class="{{ $field }} {{ request()->filled('account_id') ? $on : $off }}">
+            <option value="">Cuenta: todas</option>
+            @foreach($accounts as $a)
+            <option value="{{ $a->id }}" @selected(request('account_id') == $a->id)>{{ $a->name }}</option>
+            @endforeach
+        </select>
 
-            <select name="type"
-                class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-                <option value="">Todos los tipos</option>
-                @foreach(['income' => 'Ingresos', 'expense' => 'Egresos', 'transfer' => 'Transferencias', 'interest' => 'Intereses', 'fee' => 'Comisiones'] as $v => $l)
-                <option value="{{ $v }}" {{ request('type') === $v ? 'selected' : '' }}>{{ $l }}</option>
-                @endforeach
-            </select>
+        <select name="period" aria-label="Periodo" x-model="period" x-on:change="if (period !== 'custom') $el.form.submit()"
+                class="{{ $field }} {{ $period !== '90d' ? $on : $off }}">
+            @foreach($periods as $value => $label)
+            <option value="{{ $value }}" @selected($period === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
 
-            <input type="date" name="from" value="{{ request('from') }}"
-                class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-
-            <input type="date" name="to" value="{{ request('to') }}"
-                class="rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-
-            <div class="col-span-2 sm:col-span-4 lg:col-span-1 flex gap-2">
-                <x-btn type="submit" class="text-sm min-h-[44px] px-5">Filtrar</x-btn>
-                @if($hasFilter)
-                <x-btn variant="secondary" href="{{ route('transactions.index') }}" class="text-sm min-h-[44px] px-5">Limpiar</x-btn>
-                @endif
-            </div>
-        </div>
+    {{-- Fechas propias: solo si eligió «Fechas…»; sin esto no se mandan --}}
+    <div x-show="period === 'custom'" x-cloak class="mt-2 grid grid-cols-2 gap-2 items-end lg:grid-cols-[1fr_1fr_auto]">
+        <label class="block">
+            <span class="block mb-1 text-xs font-semibold text-[#878787]">Desde</span>
+            <input type="date" name="from" value="{{ request('from') }}" :disabled="period !== 'custom'" class="{{ $field }} {{ $off }}">
+        </label>
+        <label class="block">
+            <span class="block mb-1 text-xs font-semibold text-[#878787]">Hasta</span>
+            <input type="date" name="to" value="{{ request('to') }}" :disabled="period !== 'custom'" class="{{ $field }} {{ $off }}">
+        </label>
+        <x-btn type="submit" class="col-span-2 lg:col-span-1 min-h-[44px] text-sm">Aplicar fechas</x-btn>
     </div>
 
     {{-- Filtro que llega desde Reportes (categoría o fuente) --}}
-    @foreach(['category_id' => $filterCategory ?? null, 'source_id' => $filterSource ?? null] as $field => $label)
+    @foreach(['category_id' => $filterCategory ?? null, 'source_id' => $filterSource ?? null] as $key => $label)
     @if($label)
-    <input type="hidden" name="{{ $field }}" value="{{ request($field) }}">
-    <div class="inline-flex items-center gap-2 mt-1 mr-2 pl-3 pr-1 py-1 rounded-full bg-[#76a72b]/10 text-xs font-semibold text-[#4a7018] dark:text-positive">
-        {{ $field === 'category_id' ? 'Categoría' : 'Fuente' }}: {{ $label }}
-        <a href="{{ request()->fullUrlWithoutQuery([$field]) }}" title="Quitar filtro"
-           class="w-6 h-6 flex items-center justify-center rounded-full hover:bg-[#76a72b]/15 transition-colors">
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+    <input type="hidden" name="{{ $key }}" value="{{ request($key) }}">
+    <div class="inline-flex items-center gap-1 mt-2 mr-2 pl-3 pr-1 min-h-[44px] rounded-full bg-[#76a72b]/10 text-sm font-semibold text-[#4a7018] dark:text-positive">
+        {{ $key === 'category_id' ? 'Categoría' : 'Fuente' }}: {{ $label }}
+        <a href="{{ request()->fullUrlWithoutQuery([$key]) }}" aria-label="Quitar filtro de {{ $key === 'category_id' ? 'categoría' : 'fuente' }}"
+           class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[#76a72b]/15 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
         </a>
     </div>
     @endif
     @endforeach
+
+    {{-- Qué se está viendo: cuántos, de cuánto, y cómo quitar los filtros --}}
+    <div class="mt-3 flex items-center justify-between gap-3 min-h-[44px]">
+        <p class="min-w-0 text-xs text-[#878787] tabular-nums">
+            <span class="font-semibold text-[#373737] dark:text-white">{{ $summary['count'] }} {{ $summary['count'] === 1 ? 'movimiento' : 'movimientos' }}</span>
+            @if(bccomp($summary['income'], '0', 2) > 0)
+            · <span class="text-positive font-semibold">+{{ format_currency($summary['income']) }}</span>
+            @endif
+            @if(bccomp($summary['expense'], '0', 2) > 0)
+            · <span class="text-negative font-semibold">−{{ format_currency($summary['expense']) }}</span>
+            @endif
+        </p>
+        @if($hasFilter)
+        <a href="{{ route('transactions.index') }}"
+           class="flex-shrink-0 min-h-[44px] flex items-center text-sm font-semibold text-positive hover:underline">
+            Limpiar{{ $activeFilters > 1 ? ' (' . $activeFilters . ')' : '' }}
+        </a>
+        @endif
+    </div>
 </form>
 
 {{-- ── Lista agrupada por mes ───────────────────────────────────── --}}
 @if($grouped->isEmpty())
 <x-card class="text-center py-16">
-    <svg class="mx-auto w-12 h-12 text-[#878787] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg class="mx-auto w-12 h-12 text-[#878787] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
     </svg>
+    @if($hasFilter)
+    <p class="text-[#878787] font-medium">Nada coincide con estos filtros</p>
+    <p class="text-[#878787] text-sm mt-1">Prueba con otro periodo o quita alguno</p>
+    <x-btn href="{{ route('transactions.index') }}" variant="secondary" class="mt-4">Limpiar filtros</x-btn>
+    @else
     <p class="text-[#878787] font-medium">Sin movimientos</p>
     <p class="text-[#878787] text-sm mt-1">Registra tu primer ingreso, egreso o transferencia</p>
     <x-btn href="{{ route('transactions.create') }}" class="mt-4">Registrar movimiento</x-btn>
+    @endif
 </x-card>
 @else
 
@@ -220,11 +257,10 @@ $now = now();
 </div>
 @endforeach
 
-@if(! $hasFilter)
+@if($period === '90d')
 <p class="text-center text-xs text-[#878787] mt-6">
-    Mostrando últimos 90 días ·
-    <a href="{{ route('transactions.index') }}?from={{ now()->subYear()->format('Y-m-d') }}"
-       class="text-positive hover:underline">Ver más</a>
+    Mostrando los últimos 90 días ·
+    <a href="{{ request()->fullUrlWithQuery(['period' => 'all']) }}" class="inline-flex items-center min-h-[44px] text-positive font-semibold hover:underline">Ver todo el historial</a>
 </p>
 @endif
 
