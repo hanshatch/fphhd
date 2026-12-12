@@ -16,25 +16,50 @@
     @endforeach
 </div>
 
-{{-- ── Filtros comunes (rendimientos no usa filtros) ────────────── --}}
+{{-- ── Periodo y cuenta (rendimientos no usa filtros) ───────────── --}}
 @if($type !== 'yields')
-<form method="GET" class="flex gap-2 mb-5 flex-wrap">
+@php
+    $isYear = $type === 'annual';
+    if ($isYear) {
+        $prevKey   = $year - 1;
+        $nextKey   = $year + 1;
+        $canNext   = $year < now()->year;
+        $navLabel  = (string) $year;
+    } else {
+        $m         = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $month . '-01')->startOfMonth();
+        $prevKey   = $m->copy()->subMonth()->format('Y-m');
+        $nextKey   = $m->copy()->addMonth()->format('Y-m');
+        $canNext   = $m->lt(now()->startOfMonth());
+        $navLabel  = ucfirst($m->translatedFormat('F Y'));
+    }
+    $navUrl = fn ($key) => route('reports.index', array_filter([
+        'type' => $type, ($isYear ? 'year' : 'month') => $key, 'account_id' => $accountId,
+    ]));
+    $arrow = 'w-11 h-11 flex items-center justify-center rounded-full text-[#878787] transition-colors';
+@endphp
+<form method="GET" class="mb-5 space-y-2">
     <input type="hidden" name="type" value="{{ $type }}">
+    <input type="hidden" name="{{ $isYear ? 'year' : 'month' }}" value="{{ $isYear ? $year : $month }}">
 
-    @if($type === 'annual')
-    <select name="year" onchange="this.form.submit()"
-        class="min-h-[44px] rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-        @for($y = now()->year; $y >= now()->year - 4; $y--)
-        <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
-        @endfor
-    </select>
-    @else
-    <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-        class="min-h-[44px] rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
-    @endif
+    {{-- Anterior / siguiente en vez de un selector: recorrer meses es lo más común --}}
+    <div class="flex items-center justify-between bg-white dark:bg-[#2a2a2a] rounded-2xl border border-[#ababab]/15 shadow-sm px-1.5 py-1">
+        <a href="{{ $navUrl($prevKey) }}" aria-label="{{ $isYear ? 'Año anterior' : 'Mes anterior' }}" class="{{ $arrow }} hover:bg-[#efeded] dark:hover:bg-white/10 hover:text-[#373737]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+        </a>
+        <p class="text-base font-bold text-[#373737] dark:text-white" aria-live="polite">{{ $navLabel }}</p>
+        @if($canNext)
+        <a href="{{ $navUrl($nextKey) }}" aria-label="{{ $isYear ? 'Año siguiente' : 'Mes siguiente' }}" class="{{ $arrow }} hover:bg-[#efeded] dark:hover:bg-white/10 hover:text-[#373737]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </a>
+        @else
+        <span aria-hidden="true" class="{{ $arrow }} opacity-30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </span>
+        @endif
+    </div>
 
-    <select name="account_id" onchange="this.form.submit()"
-        class="min-h-[44px] rounded-xl border border-[#ababab]/40 bg-white dark:bg-white/5 px-3 py-2 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
+    <select name="account_id" aria-label="Cuenta" onchange="this.form.submit()"
+        class="w-full min-h-[48px] rounded-xl border {{ $accountId ? 'border-[#76a72b] bg-[#76a72b]/5 font-semibold' : 'border-[#ababab]/40' }} bg-white dark:bg-white/5 px-3 text-sm text-[#373737] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#76a72b]">
         <option value="">Todas las cuentas</option>
         @foreach($accounts as $a)
         <option value="{{ $a->id }}" {{ $accountId == $a->id ? 'selected' : '' }}>{{ $a->displayLabel() }}</option>
@@ -88,10 +113,21 @@
         </thead>
         <tbody class="divide-y divide-[#ababab]/10">
             @foreach($rows as $row)
-            @php $hasData = $row['income'] > 0 || $row['expense'] > 0; @endphp
-            <tr class="{{ $hasData ? '' : 'opacity-40' }} hover:bg-[#fafafa] dark:hover:bg-white/5 transition-colors">
+            @php
+                $hasData  = $row['income'] > 0 || $row['expense'] > 0;
+                $monthUrl = route('reports.index', array_filter([
+                    'type' => 'categories', 'month' => sprintf('%04d-%02d', $year, $loop->iteration), 'account_id' => $accountId,
+                ]));
+            @endphp
+            {{-- En móvil los meses sin movimientos no se listan; tocar un mes abre sus categorías --}}
+            <tr class="{{ $hasData ? 'cursor-pointer' : 'opacity-40 hidden sm:table-row' }} hover:bg-[#fafafa] dark:hover:bg-white/5 transition-colors"
+                @if($hasData) onclick="window.location='{{ $monthUrl }}'" @endif>
                 <td class="px-4 py-3 font-medium text-[#373737] dark:text-white">
+                    @if($hasData)
+                    <a href="{{ $monthUrl }}" class="capitalize hover:text-positive" aria-label="Ver categorías de {{ $row['label'] }}">{{ $row['label'] }}</a>
+                    @else
                     <span class="capitalize">{{ $row['label'] }}</span>
+                    @endif
                     @if($row['net'] != 0)
                     {{-- En móvil el neto va bajo el mes: cuatro columnas de montos no caben en 375px --}}
                     <span class="sm:hidden block text-xs font-semibold tabular-nums {{ $row['net'] >= 0 ? 'text-positive' : 'text-negative' }}">{{ $row['net'] > 0 ? '+' : '−' }}${{ number_format(abs($row['net']), 2) }}</span>
@@ -113,6 +149,7 @@
             @endforeach
         </tbody>
     </table>
+    <p class="sm:hidden px-4 py-3 text-xs text-[#878787] border-t border-[#ababab]/10">Solo los meses con movimientos · toca uno para ver sus categorías.</p>
 </div>
 
 {{-- ════════════════════════════════════════════════════════════════
@@ -144,9 +181,15 @@
     <h3 class="text-sm font-bold text-[#373737] dark:text-white mb-4">Distribución de egresos</h3>
     <div class="flex flex-col sm:flex-row items-center gap-4">
         <div class="relative w-48 h-48 flex-shrink-0">
-            <canvas id="catChart" role="img" aria-label="Distribución de egresos por categoría; el detalle está en la tabla de abajo"></canvas>
+            <canvas id="catChart" role="img" aria-label="Distribución de egresos por categoría; el detalle está en la lista de abajo"></canvas>
         </div>
-        <div class="flex-1 space-y-1.5 w-full">
+        @if($byCategory->count() > 8)
+        <p class="sm:hidden flex items-center gap-2 text-xs text-[#878787]">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ababab] flex-shrink-0"></span>
+            Gris: las otras {{ $byCategory->count() - 7 }} categorías
+        </p>
+        @endif
+        <div class="hidden sm:block flex-1 space-y-1.5 w-full">
             @foreach($byCategory->take(8) as $cat)
             @php $pct = $totalExpense > 0 ? ($cat['total'] / $totalExpense * 100) : 0; @endphp
             <div>
@@ -166,9 +209,52 @@
     </div>
 </div>
 
-{{-- Tabla de categorías --}}
+{{-- Categorías --}}
 <div class="bg-white dark:bg-[#2a2a2a] rounded-2xl border border-[#ababab]/15 shadow-sm overflow-hidden">
-    <table class="w-full text-sm">
+
+    {{-- Móvil: una lista tocable (abre los movimientos de esa categoría en el mes).
+         Se ven las 8 mayores; el resto, con «Ver más», para no armar una página interminable --}}
+    <div class="sm:hidden" x-data="{ all: false }">
+    <ul class="divide-y divide-[#ababab]/10">
+        @foreach($byCategory as $cat)
+        @php
+            $pct   = $totalExpense > 0 ? ($cat['total'] / $totalExpense * 100) : 0;
+            $drill = route('transactions.index', array_filter([
+                'category_id' => $cat['id'] ?? 'none', 'type' => 'expense', 'account_id' => $accountId,
+                'from' => $monthCarbon->copy()->startOfMonth()->toDateString(),
+                'to'   => $monthCarbon->copy()->endOfMonth()->toDateString(),
+            ]));
+        @endphp
+        <li @if($loop->index >= 8) x-show="all" x-cloak @endif>
+            <a href="{{ $drill }}" class="flex items-center gap-3 px-4 py-3 min-h-[60px] active:bg-[#efeded] dark:active:bg-white/5">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center text-white flex-shrink-0" style="background-color:{{ $cat['color'] }}">
+                    <x-category-icon :name="$cat['icon'] ?? 'tag'" class="w-4 h-4" />
+                </span>
+                <span class="flex-1 min-w-0">
+                    <span class="flex items-baseline justify-between gap-3">
+                        <span class="text-sm font-semibold text-[#373737] dark:text-white truncate">{{ $cat['name'] }}</span>
+                        <span class="text-sm font-bold tabular-nums text-negative flex-shrink-0">−${{ number_format($cat['total'], 2) }}</span>
+                    </span>
+                    <span class="mt-1.5 flex items-center gap-2">
+                        <span class="flex-1 h-1.5 bg-[#efeded] dark:bg-white/10 rounded-full overflow-hidden">
+                            <span class="block h-full rounded-full" style="width:{{ number_format($pct, 1) }}%;background-color:{{ $cat['color'] }}"></span>
+                        </span>
+                        <span class="text-xs tabular-nums text-[#878787] w-24 text-right flex-shrink-0">{{ number_format($pct, 1) }}% · {{ $cat['count'] }} {{ $cat['count'] === 1 ? 'mov.' : 'movs.' }}</span>
+                    </span>
+                </span>
+            </a>
+        </li>
+        @endforeach
+    </ul>
+    @if($byCategory->count() > 8)
+    <button type="button" data-no-spinner="true" x-on:click="all = ! all"
+            class="w-full min-h-[52px] border-t border-[#ababab]/10 text-sm font-semibold text-positive hover:bg-[#efeded] dark:hover:bg-white/5 transition-colors">
+        <span x-text="all ? 'Ver menos' : 'Ver las {{ $byCategory->count() - 8 }} restantes'"></span>
+    </button>
+    @endif
+    </div>
+
+    <table class="hidden sm:table w-full text-sm">
         <thead>
             <tr class="border-b border-[#ababab]/10">
                 <th class="px-4 py-3 text-left text-[11px] font-bold text-[#878787] uppercase tracking-wider">Categoría</th>
@@ -423,7 +509,39 @@
 @else
 
 <div class="bg-white dark:bg-[#2a2a2a] rounded-2xl border border-[#ababab]/15 shadow-sm overflow-hidden">
-    <table class="w-full text-sm">
+
+    {{-- Móvil: lista tocable (abre los ingresos de esa fuente en el mes) --}}
+    <ul class="sm:hidden divide-y divide-[#ababab]/10">
+        @foreach($bySource as $src)
+        @php
+            $pct   = $totalIncome > 0 ? ($src['total'] / $totalIncome * 100) : 0;
+            $drill = route('transactions.index', array_filter([
+                'source_id' => $src['id'] ?? 'none', 'type' => 'income', 'account_id' => $accountId,
+                'from' => $monthCarbon->copy()->startOfMonth()->toDateString(),
+                'to'   => $monthCarbon->copy()->endOfMonth()->toDateString(),
+            ]));
+        @endphp
+        <li>
+            <a href="{{ $drill }}" class="flex items-center gap-3 px-4 py-3 min-h-[60px] active:bg-[#efeded] dark:active:bg-white/5">
+                <span class="w-9 h-9 rounded-xl bg-[#76a72b]/15 flex items-center justify-center flex-shrink-0 text-sm font-bold text-positive">{{ mb_strtoupper(mb_substr($src['name'], 0, 1)) }}</span>
+                <span class="flex-1 min-w-0">
+                    <span class="flex items-baseline justify-between gap-3">
+                        <span class="text-sm font-semibold text-[#373737] dark:text-white truncate">{{ $src['name'] }}</span>
+                        <span class="text-sm font-bold tabular-nums text-positive flex-shrink-0">+${{ number_format($src['total'], 2) }}</span>
+                    </span>
+                    <span class="mt-1.5 flex items-center gap-2">
+                        <span class="flex-1 h-1.5 bg-[#efeded] dark:bg-white/10 rounded-full overflow-hidden">
+                            <span class="block h-full rounded-full bg-[#76a72b]" style="width:{{ number_format($pct, 1) }}%"></span>
+                        </span>
+                        <span class="text-xs tabular-nums text-[#878787] w-24 text-right flex-shrink-0">{{ number_format($pct, 1) }}% · {{ $src['count'] }} {{ $src['count'] === 1 ? 'mov.' : 'movs.' }}</span>
+                    </span>
+                </span>
+            </a>
+        </li>
+        @endforeach
+    </ul>
+
+    <table class="hidden sm:table w-full text-sm">
         <thead>
             <tr class="border-b border-[#ababab]/10">
                 <th class="px-4 py-3 text-left text-[11px] font-bold text-[#878787] uppercase tracking-wider">Fuente</th>
@@ -518,13 +636,25 @@ new Chart(document.getElementById('annualChart'), {
 
 @elseif($type === 'categories')
 @if($byCategory->isNotEmpty())
+// Con decenas de categorías la dona es ilegible: las 7 mayores y el resto junto como «Otras»
+(function () {
+    const top = 7;
+    const labels = @json($catLabels), totals = @json($catTotals), colors = @json($catColors);
+    if (labels.length > top + 1) {
+        const rest = totals.slice(top).reduce((sum, n) => sum + Number(n), 0);
+        labels.splice(top, labels.length, 'Otras (' + (labels.length - top) + ')');
+        totals.splice(top, totals.length, rest);
+        colors.splice(top, colors.length, '#ababab');
+    }
+    window.__catDonut = { labels, totals, colors };
+})();
 new Chart(document.getElementById('catChart'), {
     type: 'doughnut',
     data: {
-        labels: @json($catLabels),
+        labels: window.__catDonut.labels,
         datasets: [{
-            data: @json($catTotals),
-            backgroundColor: @json($catColors),
+            data: window.__catDonut.totals,
+            backgroundColor: window.__catDonut.colors,
             borderWidth: 2,
             borderColor: '#ffffff',
         }]
