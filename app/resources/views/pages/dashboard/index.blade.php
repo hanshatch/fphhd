@@ -454,12 +454,12 @@
         @endif
     </x-card>
 
-    {{-- Chart.js --}}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    {{-- Chart.js viene empaquetado con la app; los módulos corren antes de DOMContentLoaded --}}
+    @vite('resources/js/charts.js')
     <script>
+    document.addEventListener('DOMContentLoaded', function () {
     const ctx = document.getElementById('flowChart');
-    if (window.Chart) Chart.defaults.font.family = "'Roboto', system-ui, sans-serif";
-    if (ctx) {
+    if (ctx && window.Chart) {
         new Chart(ctx, {
             type: 'bar',
             data: {
@@ -524,6 +524,7 @@
             }
         });
     }
+    });
     </script>
 
 </x-app-layout>

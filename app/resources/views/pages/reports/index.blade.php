@@ -586,14 +586,11 @@
 @endif
 @endif
 
-{{-- ── Chart.js ─────────────────────────────────────────────────── --}}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{{-- ── Gráficas: Chart.js viene empaquetado con la app (resources/js/charts.js).
+     Los módulos corren antes de DOMContentLoaded, por eso se espera a ese evento. ── --}}
+@vite('resources/js/charts.js')
 <script>
-Chart.defaults.font.family = "'Roboto', system-ui, sans-serif";
-Chart.defaults.color = '#878787';
-// Animación corta y con salida rápida: el reporte se consulta, no se contempla
-Chart.defaults.animation.duration = 300;
-Chart.defaults.animation.easing = 'easeOutQuart';
+document.addEventListener('DOMContentLoaded', function () {
 
 @if($type === 'annual')
 new Chart(document.getElementById('annualChart'), {
@@ -736,6 +733,8 @@ new Chart(document.getElementById('sourcesChart'), {
     }
 });
 @endif
+
+});
 </script>
 
 </x-app-layout>
