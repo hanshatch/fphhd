@@ -56,12 +56,13 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
             </div>
             @endif
             <div class="min-w-0 flex-1">
-                <p class="font-bold text-lg leading-tight truncate">{{ $account->name }}</p>
+                {{-- El nombre ya va en el título de la página: aquí, de qué cuenta se trata --}}
+                <p class="font-bold text-base leading-tight truncate">{{ $typeLabels[$account->type] ?? ucfirst($account->type) }}</p>
                 <p class="text-white/70 text-xs mt-0.5 truncate">
-                    {{ $typeLabels[$account->type] ?? ucfirst($account->type) }}
                     @if($account->institution && $account->institution !== 'other')
-                        · {{ $account->institutionLabel() }}
+                        {{ $account->institutionLabel() }}
                     @endif
+                    @if($account->bank_last4) · ••{{ $account->bank_last4 }}@endif
                 </p>
             </div>
             <a href="{{ route('accounts.edit', $account) }}" title="Editar cuenta"
@@ -73,7 +74,7 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
         </div>
 
         <div class="relative mt-5">
-            <p class="text-white/70 text-[11px] font-semibold uppercase tracking-wider">{{ $isCredit ? 'Saldo deudor' : 'Saldo disponible' }}</p>
+            <p class="text-white/70 text-xs font-semibold uppercase tracking-wider">{{ $isCredit ? (bccomp((string) $balance, '0', 2) < 0 ? 'Saldo a favor' : 'Saldo deudor') : 'Saldo disponible' }}</p>
             <p class="text-[34px] leading-none font-bold tabular-nums mt-1.5">
                 {{-- Débito en negativo = sobregiro o captura incompleta: debe verse el signo --}}
                 @if(! $isCredit && bccomp((string) $balance, '0', 2) < 0)−@endif${{ number_format(abs((float)$balance), 2) }}
@@ -82,7 +83,7 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
         </div>
 
         @if($card && ($card->statement_day || $card->payment_day || $usedPct !== null))
-        <div class="relative mt-4 pt-3 border-t border-white/15 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/80">
+        <div class="relative mt-4 pt-3 border-t border-white/15 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/80">
             @if($card->statement_day)
                 <span><span class="text-white/50">Corte</span> día {{ $card->statement_day }}</span>
             @endif
@@ -108,7 +109,7 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
             <span class="w-9 h-9 rounded-full bg-[#76a72b]/10 text-positive flex items-center justify-center group-hover:bg-[#76a72b] group-hover:text-white transition-colors">
                 <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
             </span>
-            <span class="text-[11px] sm:text-xs font-semibold text-[#373737] dark:text-white text-center leading-tight">Nuevo movimiento</span>
+            <span class="text-xs font-semibold text-[#373737] dark:text-white text-center leading-tight">Nuevo movimiento</span>
         </button>
 
         <a href="{{ route('accounts.adjust.show', $account) }}"
@@ -116,7 +117,7 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
             <span class="w-9 h-9 rounded-full bg-amber-500/10 text-warn flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition-colors">
                 <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
             </span>
-            <span class="text-[11px] sm:text-xs font-semibold text-[#373737] dark:text-white text-center leading-tight">Ajustar saldo</span>
+            <span class="text-xs font-semibold text-[#373737] dark:text-white text-center leading-tight">Ajustar saldo</span>
         </a>
 
         {{-- Importar capturas: abre el modal para juntar varias imágenes --}}
@@ -125,7 +126,7 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
             <span class="w-9 h-9 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-colors">
                 <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </span>
-            <span class="text-[11px] sm:text-xs font-semibold text-[#373737] dark:text-white text-center leading-tight">Importar captura</span>
+            <span class="text-xs font-semibold text-[#373737] dark:text-white text-center leading-tight">Importar captura</span>
         </button>
     </div>
 </div>
@@ -177,7 +178,7 @@ $usedPct     = ($card && (float) $card->credit_limit > 0)
                 <template x-for="(item, i) in items" x-bind:key="item.url">
                     <div class="relative aspect-[9/16] max-w-full rounded-xl overflow-hidden bg-[#efeded] dark:bg-white/5 border border-[#ababab]/20">
                         <img x-bind:src="item.url" alt="" class="w-full h-full object-cover object-top">
-                        <span class="absolute bottom-1 left-1 text-[11px] font-bold text-white bg-black/60 rounded-full px-1.5 py-0.5" x-text="i + 1"></span>
+                        <span class="absolute bottom-1 left-1 text-xs font-bold text-white bg-black/60 rounded-full px-1.5 py-0.5" x-text="i + 1"></span>
                         <button type="button" data-no-spinner="true" x-on:click="remove(i)" x-show="!busy" title="Quitar"
                             class="absolute top-1 right-1 w-8 h-8 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-red-500 transition-colors">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -381,19 +382,27 @@ function importCaptures(url) {
 
     $inSum  = $txs->whereIn('type', ['income','interest'])->sum(fn($t) => (float)$t->amount);
     $outSum = $txs->whereIn('type', ['expense','fee'])->sum(fn($t) => (float)$t->amount);
+    // La franja de la agarradera solo ocupa lugar en los meses que tienen algún día reordenable
+    $monthHasDrag = $txs->groupBy(fn ($t) => $t->date->toDateString())->contains(fn ($day) => $day->count() > 1);
 @endphp
 
-<div class="flex items-center justify-between mb-2 mt-5 first:mt-0">
-    <h2 class="text-xs font-bold text-[#878787] uppercase tracking-wider">{{ $monthLabel }}</h2>
-    <div class="flex items-center gap-3 text-xs font-semibold">
-        <span class="text-[#878787] font-medium tabular-nums">
-            {{ $txs->count() }} {{ $txs->count() === 1 ? 'movimiento' : 'movimientos' }}
-        </span>
-        @if($inSum > 0)<span class="text-positive tabular-nums">+${{ number_format($inSum, 2) }}</span>@endif
-        @if($outSum > 0)<span class="text-negative tabular-nums">-${{ number_format($outSum, 2) }}</span>@endif
-    </div>
-</div>
+{{-- Cada mes se pliega: abierto el más reciente; los demás, con su resumen a la vista.
+     Lo que abras se recuerda en la pestaña (la recarga al reordenar no los cierra). --}}
+<div class="mt-4 first:mt-0" x-data="monthGroup('{{ $account->id }}-{{ $monthKey }}', {{ $loop->first ? 'true' : 'false' }})">
+<button type="button" data-no-spinner="true" x-on:click="toggle()" :aria-expanded="open"
+        class="w-full flex items-center gap-3 min-h-[52px] mb-1 text-left">
+    <span class="flex-1 min-w-0">
+        <span class="block text-xs font-bold text-[#878787] uppercase tracking-wider">{{ $monthLabel }}</span>
+        <span class="block text-xs text-[#878787] tabular-nums">{{ $txs->count() }} {{ $txs->count() === 1 ? 'movimiento' : 'movimientos' }}</span>
+    </span>
+    <span class="text-right text-xs font-semibold tabular-nums">
+        @if($inSum > 0)<span class="block text-positive">+${{ number_format($inSum, 2) }}</span>@endif
+        @if($outSum > 0)<span class="block text-negative">-${{ number_format($outSum, 2) }}</span>@endif
+    </span>
+    <svg class="w-4 h-4 text-[#878787] flex-shrink-0 transition-transform duration-150" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+</button>
 
+<div x-show="open" x-cloak>
 {{-- Los movimientos se agrupan por día: arrastrar solo reordena dentro
      del mismo día, que es como se concilia contra el estado de cuenta --}}
 <div class="bg-white dark:bg-[#2a2a2a] rounded-2xl overflow-hidden border border-[#ababab]/15 shadow-sm mb-1 [&>*:last-child>*:last-child]:border-b-0">
@@ -431,7 +440,8 @@ function importCaptures(url) {
 
         {{-- Agarradera: franja de toque a todo lo alto del renglón (36px de ancho, pegada al
              borde) con el ícono de seis puntos. Ocupa el mismo lugar en todos los renglones
-             para que queden alineados; si el día tiene un solo movimiento queda vacía.
+             para que queden alineados; si el día tiene un solo movimiento queda vacía, y si ningún
+             día del mes se puede reordenar no se reserva el espacio.
              En el menú «⋯» hay Subir / Bajar como alternativa al arrastre. --}}
         @if($canDrag)
         <button type="button" data-drag-handle data-no-spinner="true" aria-label="Arrastrar para acomodar dentro del día"
@@ -442,7 +452,7 @@ function importCaptures(url) {
                 <circle cx="5" cy="16" r="1.6"/><circle cx="11" cy="16" r="1.6"/>
             </svg>
         </button>
-        @else
+        @elseif($monthHasDrag)
         <span aria-hidden="true" data-grip-spacer class="-ml-4 w-9 flex-shrink-0"></span>
         @endif
 
@@ -473,7 +483,7 @@ function importCaptures(url) {
             </p>
             @if(isset($runningBalances[$tx->id]))
             @php $rb = (float) $runningBalances[$tx->id]; @endphp
-            <p class="text-[11px] tabular-nums mt-0.5 {{ $rb < 0 ? 'text-red-400' : 'text-[#878787]' }}">
+            <p class="text-xs tabular-nums mt-0.5 {{ $rb < 0 ? 'text-red-400' : 'text-[#878787]' }}">
                 {{ $rb < 0 ? '−' : '' }}${{ number_format(abs($rb), 2) }}
             </p>
             @endif
@@ -532,10 +542,28 @@ function importCaptures(url) {
     </div>
     @endforeach
 </div>
+</div>{{-- /x-show --}}
+</div>{{-- /mes --}}
 @endforeach
 
 @push('scripts')
 <script>
+/** Mes plegable: recuerda en la pestaña cuáles abriste o cerraste */
+function monthGroup(key, openByDefault) {
+    const store = 'fp-open-months';
+    const read  = function () { try { return JSON.parse(sessionStorage.getItem(store) || '{}'); } catch (e) { return {}; } };
+
+    return {
+        open: key in read() ? !!read()[key] : openByDefault,
+        toggle() {
+            this.open = !this.open;
+            const all = read();
+            all[key] = this.open;
+            try { sessionStorage.setItem(store, JSON.stringify(all)); } catch (e) {}
+        },
+    };
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     try {
         const y = sessionStorage.getItem('fp-scroll');
