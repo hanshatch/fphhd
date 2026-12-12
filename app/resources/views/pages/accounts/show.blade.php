@@ -429,22 +429,21 @@ function importCaptures(url) {
         <button type="button" data-no-spinner="true" class="absolute inset-0" x-on:click="$dispatch('edit-tx', {{ $tx->id }})"
                 aria-label="Editar {{ $tx->description ?: $cfg['label'] }}"></button>
 
-        {{-- La agarradera va en todas las filas para que queden alineadas;
-             si el día tiene un solo movimiento se ve apagada e inerte --}}
+        {{-- Agarradera: franja de toque a todo lo alto del renglón (36px de ancho, pegada al
+             borde) con el ícono de seis puntos. Ocupa el mismo lugar en todos los renglones
+             para que queden alineados; si el día tiene un solo movimiento queda vacía.
+             En el menú «⋯» hay Subir / Bajar como alternativa al arrastre. --}}
         @if($canDrag)
-        <button type="button" data-drag-handle data-no-spinner="true" title="Arrastrar para acomodar dentro del día"
-            class="relative z-10 w-6 -ml-1 flex-shrink-0 flex items-center justify-center text-[#878787] hover:text-[#878787] cursor-grab active:cursor-grabbing touch-none">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
+        <button type="button" data-drag-handle data-no-spinner="true" aria-label="Arrastrar para acomodar dentro del día"
+            class="tx-grip relative z-10 self-stretch -my-3 -ml-4 w-9 flex-shrink-0 flex items-center justify-center text-[#878787] cursor-grab touch-none select-none">
+            <svg class="w-4 h-5" viewBox="0 0 16 20" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="4" r="1.6"/><circle cx="11" cy="4" r="1.6"/>
+                <circle cx="5" cy="10" r="1.6"/><circle cx="11" cy="10" r="1.6"/>
+                <circle cx="5" cy="16" r="1.6"/><circle cx="11" cy="16" r="1.6"/>
             </svg>
         </button>
         @else
-        <span aria-hidden="true" title="Único movimiento de ese día"
-            class="w-6 -ml-1 flex-shrink-0 flex items-center justify-center text-[#ababab]/25">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
-            </svg>
-        </span>
+        <span aria-hidden="true" data-grip-spacer class="-ml-4 w-9 flex-shrink-0"></span>
         @endif
 
 
@@ -483,6 +482,19 @@ function importCaptures(url) {
         {{-- Con mouse aparecen al pasar por la fila; en táctil (iPad incluido)
              siguen siempre visibles, ver .row-actions en app.css --}}
         <x-row-menu>
+            @if($canDrag)
+            {{-- Solo en táctil (ver .row-move en app.css): con mouse se arrastra --}}
+            <button type="button" data-no-spinner="true" data-move="up" x-on:click="open = false"
+               class="row-move items-center text-[#878787] hover:text-positive rounded-lg">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                <span class="row-action-label">Subir en el día</span>
+            </button>
+            <button type="button" data-no-spinner="true" data-move="down" x-on:click="open = false"
+               class="row-move items-center text-[#878787] hover:text-positive rounded-lg">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                <span class="row-action-label">Bajar en el día</span>
+            </button>
+            @endif
             <button type="button" data-no-spinner="true"
                x-on:click="$dispatch('edit-tx', {{ $tx->id }})"
                class="w-7 h-7 flex items-center justify-center text-[#878787] hover:text-positive hover:bg-[#76a72b]/10 rounded-lg transition-colors" title="Editar">
@@ -530,43 +542,92 @@ document.addEventListener('DOMContentLoaded', function () {
         if (y !== null) { sessionStorage.removeItem('fp-scroll'); window.scrollTo(0, Number(y)); }
     } catch (e) {}
 
-    if (!window.Sortable) return;
+    const token  = document.querySelector('meta[name="csrf-token"]')?.content;
+    const groups = Array.from(document.querySelectorAll('[data-day-group]'))
+        .filter(function (g) { return g.querySelectorAll('[data-tx-row]').length > 1; });
 
-    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+    const rowsOf = function (group) { return Array.from(group.querySelectorAll('[data-tx-row]')); };
 
-    document.querySelectorAll('[data-day-group]').forEach(function (group) {
-        if (group.querySelectorAll('[data-tx-row]').length < 2) return;
+    // Subir / Bajar no se ofrecen en los extremos del día
+    const refreshEdges = function (group) {
+        const rows = rowsOf(group);
+        rows.forEach(function (row, i) {
+            row.querySelector('[data-move="up"]')?.toggleAttribute('data-edge', i === 0);
+            row.querySelector('[data-move="down"]')?.toggleAttribute('data-edge', i === rows.length - 1);
+        });
+    };
 
-        window.Sortable.create(group, {
-            handle: '[data-drag-handle]',
-            draggable: '[data-tx-row]',
-            animation: 150,
-            ghostClass: 'opacity-40',
-            // El grupo acota el arrastre al mismo día: no hay destino fuera de él
-            onEnd: function () {
-                const ids = Array.from(group.querySelectorAll('[data-tx-row]'))
-                    .map(function (row) { return Number(row.dataset.id); });
+    // El saldo corrido depende del orden: se guarda y se recarga una sola vez,
+    // aunque se hayan movido varios renglones seguidos, volviendo a la misma altura
+    const dirty = new Set();
+    let timer = null;
 
-                fetch('{{ route('transactions.reorder') }}', {
+    const persist = function (group, wait) {
+        dirty.add(group);
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            Promise.all(Array.from(dirty).map(function (g) {
+                return fetch('{{ route('transactions.reorder') }}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': token,
                         'X-Requested-With': 'XMLHttpRequest',
                     },
-                    body: JSON.stringify({ ids: ids }),
-                }).then(function (res) {
-                    if (!res.ok) {
-                        console.error('[fp] no se pudo guardar el orden', res.status);
-                        return;
-                    }
-                    // El saldo corrido depende del orden: recargar para recalcularlo,
-                    // volviendo a la misma altura de la página
-                    try { sessionStorage.setItem('fp-scroll', String(window.scrollY)); } catch (e) {}
-                    window.location.reload();
+                    body: JSON.stringify({ ids: rowsOf(g).map(function (r) { return Number(r.dataset.id); }) }),
                 });
+            })).then(function (res) {
+                if (res.some(function (r) { return !r.ok; })) {
+                    console.error('[fp] no se pudo guardar el orden');
+                    return;
+                }
+                try { sessionStorage.setItem('fp-scroll', String(window.scrollY)); } catch (e) {}
+                window.location.reload();
+            });
+        }, wait);
+    };
+
+    groups.forEach(function (group) {
+        refreshEdges(group);
+
+        if (!window.Sortable) return;
+
+        window.Sortable.create(group, {
+            handle: '[data-drag-handle]',
+            draggable: '[data-tx-row]',
+            animation: 150,
+            // Con el dedo el renglón se levanta (copia con sombra sobre la página) y
+            // en su lugar queda un hueco verde que marca dónde va a caer
+            forceFallback: true,
+            fallbackOnBody: true,
+            fallbackClass: 'tx-drag',
+            ghostClass: 'tx-ghost',
+            fallbackTolerance: 3,
+            // El grupo acota el arrastre al mismo día: no hay destino fuera de él
+            onStart: function () { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} },
+            onEnd: function (evt) {
+                if (evt.oldIndex === evt.newIndex) return;
+                refreshEdges(group);
+                persist(group, 0);
             },
         });
+    });
+
+    // Subir / Bajar desde el menú «⋯» (táctil): el renglón se mueve y se guarda enseguida
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-move]');
+        if (!btn) return;
+
+        const row   = btn.closest('[data-tx-row]');
+        const group = row?.closest('[data-day-group]');
+        if (!group) return;
+
+        const other = btn.dataset.move === 'up' ? row.previousElementSibling : row.nextElementSibling;
+        if (!other || !other.matches('[data-tx-row]')) return;
+
+        btn.dataset.move === 'up' ? group.insertBefore(row, other) : group.insertBefore(other, row);
+        refreshEdges(group);
+        persist(group, 700);
     });
 });
 </script>

@@ -117,8 +117,11 @@ class TransactionReorderTest extends TestCase
         // (se cuenta el atributo del botón, no el selector que usa el script)
         $this->assertSame(2, substr_count($html, 'data-drag-handle data-no-spinner'));
 
-        // Pero sí lleva el ícono apagado, para que todas las filas alineen
-        $this->assertSame(1, substr_count($html, 'Único movimiento de ese día'));
+        // Pero deja el hueco de la agarradera, para que todas las filas alineen, y no ofrece
+        // Subir / Bajar (esas acciones del menú táctil solo existen donde se puede reordenar)
+        $this->assertSame(1, substr_count($html, 'data-grip-spacer'));
+        $this->assertSame(2, substr_count($html, 'data-move="up" x-on'));
+        $this->assertSame(2, substr_count($html, 'data-move="down" x-on'));
         $this->assertStringContainsString('data-id="' . $solo->id . '"', $html);
     }
 
