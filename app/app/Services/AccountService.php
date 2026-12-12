@@ -136,7 +136,8 @@ class AccountService
     {
         $typeOrder = ['debit' => 0, 'savings' => 1, 'investment' => 2, 'cash' => 3, 'credit' => 4];
 
-        $accounts = Account::orderBy('name')->get();
+        // Las inactivas al final de su grupo; las tarjetas traen su límite y fechas
+        $accounts = Account::with('creditCard')->orderByDesc('is_active')->orderBy('name')->get();
         $balances = $this->balances($accounts);
 
         $groups = $accounts
@@ -146,10 +147,14 @@ class AccountService
 
         $groupTotals = $groups->map(fn ($items) => bcsum($items->pluck('balance')));
 
-        $active   = $accounts->where('is_active', true);
-        $netWorth = $this->netWorth($active->values(), $balances);
+        $active   = $accounts->where('is_active', true)->values();
+        $netWorth = $this->netWorth($active, $balances);
 
-        return compact('groups', 'groupTotals', 'netWorth');
+        // Desglose del patrimonio: lo que tienes y lo que debes en tarjetas
+        $assets = bcsum($active->reject(fn ($a) => $a->isCredit())->map(fn ($a) => $balances[$a->id]));
+        $debts  = bcsum($active->filter(fn ($a) => $a->isCredit())->map(fn ($a) => $balances[$a->id]));
+
+        return compact('groups', 'groupTotals', 'netWorth', 'assets', 'debts');
     }
 
     /**

@@ -65,10 +65,15 @@ class AccountController extends Controller
             ->with('status', 'Saldo ajustado correctamente.');
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        // Los «+» de cada grupo del listado abren el formulario ya con ese tipo
+        $type = in_array($request->query('type'), ['debit', 'savings', 'investment', 'cash', 'credit'], true)
+            ? $request->query('type')
+            : null;
+
         return view('pages.accounts.form', [
-            'account'    => new Account(),
+            'account'    => new Account($type ? ['type' => $type] : []),
             'creditCard' => new CreditCard(),
         ]);
     }
