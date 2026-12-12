@@ -262,8 +262,79 @@
 </div>
 
 {{-- Comparativa por cuenta --}}
+@php
+    // Tasa y tope son informativos: no se derivan cálculos de ellos
+    $yieldView = $yieldRows->map(function ($row) {
+        $nominal   = (float) ($row['apr_nominal'] ?? 0);
+        $effective = $row['apr_effective'] !== null ? (float) $row['apr_effective'] : null;
+
+        return $row + [
+            'nominal'      => $nominal,
+            'cap'          => $row['apr_cap'] !== null ? (float) $row['apr_cap'] : null,
+            'effective'    => $effective,
+            // Sin capturas el efectivo es 0: eso no es «rendir menos», es no tener datos
+            'below'        => $nominal > 0 && $effective !== null && $effective > 0 && $effective < $nominal - 0.5,
+        ];
+    });
+@endphp
 <div class="bg-white dark:bg-[#2a2a2a] rounded-2xl border border-[#ababab]/15 shadow-sm overflow-hidden mb-5">
-    <div class="overflow-x-auto">
+
+    {{-- Móvil: una tarjeta por cuenta (seis columnas no caben en 375px) --}}
+    <ul class="sm:hidden divide-y divide-[#ababab]/10">
+        @foreach($yieldView as $row)
+        <li class="p-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: {{ $row['color'] }}"></span>
+                        <span class="font-semibold text-[#373737] dark:text-white truncate">{{ $row['label'] }}</span>
+                    </div>
+                    <p class="mt-1 text-xs text-[#878787]">
+                        @if($row['pending'])
+                        <span class="font-semibold text-warn">Falta capturar</span> ·
+                        @endif
+                        {{ $row['last_capture'] ? 'Última captura ' . $row['last_capture']->translatedFormat('j M Y') : 'Sin capturas' }}
+                    </p>
+                </div>
+                <div class="text-right flex-shrink-0">
+                    <p class="text-lg font-bold tabular-nums {{ $row['interest_sum'] > 0 ? 'text-positive' : 'text-[#ababab]' }}">
+                        {{ $row['interest_sum'] > 0 ? '+$' . number_format($row['interest_sum'], 2) : '—' }}
+                    </p>
+                    <p class="text-xs text-[#878787]">{{ $yieldMonths }} meses</p>
+                </div>
+            </div>
+
+            <dl class="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#efeded]/60 dark:bg-white/5 p-3">
+                <div class="min-w-0">
+                    <dt class="text-[11px] text-[#878787] capitalize truncate">{{ $prevMonthName }}</dt>
+                    <dd class="text-sm font-semibold tabular-nums {{ $row['interest_prev'] > 0 ? 'text-positive' : 'text-[#ababab]' }}">
+                        {{ $row['interest_prev'] > 0 ? '+$' . number_format($row['interest_prev'], 2) : '—' }}
+                    </dd>
+                </div>
+                <div class="min-w-0">
+                    <dt class="text-[11px] text-[#878787]">APR nominal</dt>
+                    <dd class="text-sm font-semibold tabular-nums text-[#373737] dark:text-white">
+                        {{ $row['nominal'] > 0 ? number_format($row['nominal'], 2) . '%' : '—' }}
+                    </dd>
+                    @if($row['nominal'] > 0 && $row['cap'])
+                    <dd class="text-[11px] text-[#878787] tabular-nums truncate">hasta ${{ number_format($row['cap'], 0) }}</dd>
+                    @endif
+                </div>
+                <div class="min-w-0">
+                    <dt class="text-[11px] text-[#878787]">APR efectivo</dt>
+                    <dd class="text-sm font-bold tabular-nums {{ $row['below'] ? 'text-warn' : 'text-[#373737] dark:text-white' }}">
+                        {{ $row['effective'] !== null && $row['effective'] > 0 ? number_format($row['effective'], 2) . '%' : '—' }}
+                    </dd>
+                    @if($row['below'])
+                    <dd class="text-[11px] text-warn">bajo el nominal</dd>
+                    @endif
+                </div>
+            </dl>
+        </li>
+        @endforeach
+    </ul>
+
+    <div class="hidden sm:block overflow-x-auto">
     <table class="w-full text-sm">
         <thead>
             <tr class="border-b border-[#ababab]/10">
@@ -282,7 +353,7 @@
                 // Tasa y tope son informativos: no se derivan cálculos de ellos
                 $cap       = $row['apr_cap'] !== null ? (float) $row['apr_cap'] : null;
                 $effective = $row['apr_effective'] !== null ? (float) $row['apr_effective'] : null;
-                $belowNominal = $nominal > 0 && $effective !== null && $effective < $nominal - 0.5;
+                $belowNominal = $nominal > 0 && $effective !== null && $effective > 0 && $effective < $nominal - 0.5;
             @endphp
             <tr class="hover:bg-[#fafafa] dark:hover:bg-white/5 transition-colors">
                 <td class="px-4 py-3">
