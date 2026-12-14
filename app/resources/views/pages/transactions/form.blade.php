@@ -10,6 +10,7 @@ $typeColor = [
 $initType   = old('type',   $transaction->type   ?? 'expense');
 $initAmount = old('amount', $transaction->amount ?? '');
 $typeLabels = ['expense' => 'Egreso', 'income' => 'Ingreso', 'transfer' => 'Transfer.', 'interest' => 'Interés'];
+$dateValue = old('date', $transaction->date?->format('Y-m-d') ?? now()->format('Y-m-d'));
 $action = $transaction->exists
     ? route('transactions.update', $transaction)
     : route('transactions.store');
@@ -73,11 +74,12 @@ input.tx-row-value::placeholder { color: #ababab; }
 {{-- ==============================================================
      MOBILE
      ============================================================== --}}
-<div id="tx-mobile"
+<div id="tx-mobile" x-data="{ typing: false }"
      style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;background:#f2f2f7;flex-direction:column;overflow:hidden">
 
-    {{-- Header --}}
-    <div style="flex:0 0 auto;background:#fff;border-bottom:1px solid rgba(0,0,0,0.1);padding:48px 12px 10px;display:flex;align-items:center;gap:4px">
+    {{-- Encabezado: en Safari la barra del sistema ya queda fuera de la página, así que solo se
+         suma el área segura (muesca) cuando existe --}}
+    <div style="flex:0 0 auto;background:#fff;padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;display:flex;align-items:center;gap:8px">
 
         {{-- Cancelar --}}
         <a href="{{ route('transactions.index') }}" aria-label="Regresar"
@@ -87,20 +89,9 @@ input.tx-row-value::placeholder { color: #ababab; }
             </svg>
         </a>
 
-        {{-- Tabs de tipo --}}
-        <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap">
-            @foreach($typeLabels as $val => $label)
-            <label style="cursor:pointer;flex-shrink:0">
-                <input type="radio" x-model="type" value="{{ $val }}" style="position:absolute;opacity:0;width:0;height:0">
-                <span style="display:block;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;transition:all .15s"
-                      :style="type === '{{ $val }}'
-                          ? { background: accentColor, color: '#fff' }
-                          : { background: '#f2f2f7', color: '#8e8e93' }">
-                    {{ $label }}
-                </span>
-            </label>
-            @endforeach
-        </div>
+        <h1 style="flex:1;margin:0;text-align:center;font-size:17px;font-weight:700;color:#373737">
+            {{ $transaction->exists ? 'Editar movimiento' : 'Nuevo movimiento' }}
+        </h1>
 
         {{-- Guardar --}}
         <button type="submit" form="mobile-form" aria-label="Guardar"
@@ -110,6 +101,22 @@ input.tx-row-value::placeholder { color: #ababab; }
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
             </svg>
         </button>
+    </div>
+
+    {{-- Tipo: cuatro segmentos del mismo ancho, de 44px de alto --}}
+    <div role="radiogroup" aria-label="Tipo de movimiento"
+         style="flex:0 0 auto;background:#fff;border-bottom:1px solid rgba(0,0,0,0.1);padding:4px 12px 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+        @foreach($typeLabels as $val => $label)
+        <label style="cursor:pointer;display:block;position:relative">
+            <input type="radio" x-model="type" value="{{ $val }}" style="position:absolute;opacity:0;width:0;height:0">
+            <span style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:14px;font-weight:700;white-space:nowrap;transition:background-color .15s,color .15s"
+                  :style="type === '{{ $val }}'
+                      ? { background: accentColor, color: '#fff' }
+                      : { background: '#f2f2f7', color: '#6b6b70' }">
+                {{ $label }}
+            </span>
+        </label>
+        @endforeach
     </div>
 
     {{-- Monto --}}
@@ -123,7 +130,7 @@ input.tx-row-value::placeholder { color: #ababab; }
     </div>
 
     {{-- Form hidden --}}
-    <form id="mobile-form" method="POST" action="{{ $action }}">
+    <form id="mobile-form" method="POST" action="{{ $action }}" x-on:submit="validate($event)">
         @csrf
         @if($transaction->exists) @method('PATCH') @endif
         <input type="hidden" name="amount" x-bind:value="amount">
@@ -131,7 +138,17 @@ input.tx-row-value::placeholder { color: #ababab; }
     </form>
 
     {{-- Campos --}}
-    <div style="flex:1;overflow-y:auto;padding:16px 0">
+    <div data-tx-fields style="flex:1;overflow-y:auto;padding:16px 0">
+
+        {{-- Avisos: lo que rechaza el servidor y lo que se detecta antes de enviar.
+             La pantalla tapa el layout, así que sin esto un rechazo pasaba en silencio. --}}
+        @if($errors->any())
+        <div role="alert" style="margin:0 16px 12px;padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:14px;font-weight:600;line-height:1.35">
+            @foreach($errors->all() as $message)<p style="margin:0">{{ $message }}</p>@endforeach
+        </div>
+        @endif
+        <div x-show="clientError" x-cloak role="alert" x-text="clientError"
+             style="margin:0 16px 12px;padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:14px;font-weight:600;line-height:1.35"></div>
 
         {{-- Sección principal --}}
         <div style="margin:0 16px;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08)">
@@ -226,28 +243,37 @@ input.tx-row-value::placeholder { color: #ababab; }
                 <input type="text" name="description" form="mobile-form" maxlength="500" x-model="description"
                     placeholder="Opcional"
                     class="tx-row-value"
+                    x-on:focus="typing = true" x-on:blur="typing = false"
                     style="text-align:right;caret-color:#76a72b">
             </div>
 
-            {{-- Fecha --}}
-            <div class="tx-row" style="border-bottom:none">
-                <div class="tx-row-icon" style="background:#87878714">
-                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#8e8e93">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
+            {{-- Fecha: casi siempre es hoy o ayer, así que van a un toque --}}
+            <div x-data="{ d: '{{ $dateValue }}', today: '{{ now()->format('Y-m-d') }}', yesterday: '{{ now()->subDay()->format('Y-m-d') }}' }">
+                <div class="tx-row" style="border-bottom:none">
+                    <div class="tx-row-icon" style="background:#87878714">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#8e8e93">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <span class="tx-row-label">Fecha</span>
+                    <input type="date" name="date" form="mobile-form" required x-model="d"
+                        class="tx-row-value"
+                        style="text-align:right">
                 </div>
-                <span class="tx-row-label">Fecha</span>
-                <input type="date" name="date" form="mobile-form" required
-                    value="{{ old('date', $transaction->date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}"
-                    class="tx-row-value"
-                    style="text-align:right">
+                <div style="background:#fff;display:flex;justify-content:flex-end;gap:8px;padding:0 16px 12px">
+                    @foreach(['today' => 'Hoy', 'yesterday' => 'Ayer'] as $key => $label)
+                    <button type="button" data-no-spinner="true" x-on:click="d = {{ $key }}" :aria-pressed="d === {{ $key }}"
+                        style="min-height:44px;min-width:76px;padding:0 16px;border-radius:12px;border:none;cursor:pointer;font-size:14px;font-weight:700;-webkit-tap-highlight-color:transparent"
+                        :style="d === {{ $key }} ? { background: accentColor + '1f', color: accentColor } : { background: '#f2f2f7', color: '#6b6b70' }">{{ $label }}</button>
+                    @endforeach
+                </div>
             </div>
 
         </div>
     </div>
 
-    {{-- Numpad --}}
-    <div style="flex:0 0 auto;background:#f2f2f7;border-top:1px solid rgba(0,0,0,0.08);padding:8px 12px 28px">
+    {{-- Numpad (se esconde mientras escribes la nota: ahí manda el teclado del sistema) --}}
+    <div x-show="!typing" style="flex:0 0 auto;background:#f2f2f7;border-top:1px solid rgba(0,0,0,0.08);padding:8px 12px calc(12px + env(safe-area-inset-bottom, 0px))">
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
             @foreach(['1','2','3','4','5','6','7','8','9','.','0','⌫'] as $key)
             <button type="button"
@@ -255,7 +281,7 @@ input.tx-row-value::placeholder { color: #ababab; }
                 @elseif($key === '.') x-on:click="appendDot()"
                 @else                 x-on:click="append('{{ $key }}')"
                 @endif
-                style="height:52px;border-radius:11px;border:none;cursor:pointer;font-size:22px;font-weight:400;background:#ffffff;box-shadow:0 1px 0 rgba(0,0,0,0.2);
+                style="height:50px;border-radius:11px;border:none;cursor:pointer;font-size:22px;font-weight:400;background:#ffffff;box-shadow:0 1px 0 rgba(0,0,0,0.2);
                     {{ $key === '⌫' ? 'color:#ef4444' : 'color:#000000' }};
                     -webkit-tap-highlight-color:transparent">
                 @if($key === '⌫')
@@ -271,7 +297,7 @@ input.tx-row-value::placeholder { color: #ababab; }
 
         @if(!$transaction->exists)
         <button type="submit" form="mobile-form" name="save_and_new" value="1"
-            style="width:100%;padding:13px;border-radius:12px;border:none;cursor:pointer;font-size:13px;font-weight:600;-webkit-tap-highlight-color:transparent"
+            style="width:100%;min-height:46px;padding:0 13px;border-radius:12px;border:none;cursor:pointer;font-size:14px;font-weight:700;-webkit-tap-highlight-color:transparent"
             :style="{ background: accentColor + '18', color: accentColor }">
             + Guardar y registrar otro
         </button>
@@ -439,7 +465,28 @@ function txForm(initialType, initialAmount, typeColors, initialDescription) {
         type: initialType,
         amount: initialAmount ? String(initialAmount) : '',
         description: initialDescription ?? '',
+        clientError: '',
+        validate(e) {
+            const fd = new FormData(e.target);
+            let message = '';
+
+            if (!(parseFloat(this.amount) > 0)) {
+                message = 'Escribe el monto con el teclado numérico.';
+            } else if (this.type === 'transfer' && fd.get('account_id') && fd.get('account_id') === fd.get('counterparty_account_id')) {
+                message = 'El origen y el destino de la transferencia deben ser cuentas distintas.';
+            }
+
+            this.clientError = message;
+
+            if (message) {
+                // stopPropagation: el spinner global escucha en document y dejaría el botón colgado
+                e.preventDefault();
+                e.stopPropagation();
+                document.querySelector('[data-tx-fields]')?.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        },
         init() {
+            this.$watch('amount', () => { this.clientError = ''; });
             // Al pasar a transferencia se propone la descripción; al salir se
             // retira solo si sigue siendo la propuesta, nunca lo que escribiste
             this.$watch('type', (value) => {
